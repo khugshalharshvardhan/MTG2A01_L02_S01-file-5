@@ -248,6 +248,10 @@
   true
  ],
  [
+  "GAME L1 R1 entrance finishes",
+  true
+ ],
+ [
   "GAME L1 R1 all pods filled",
   true
  ],
@@ -256,11 +260,19 @@
   true
  ],
  [
+  "GAME L1 R2 entrance finishes",
+  true
+ ],
+ [
   "GAME L1 R2 all pods filled",
   true
  ],
  [
   "GAME L1 R3 pods shown",
+  true
+ ],
+ [
+  "GAME L1 R3 entrance finishes",
   true
  ],
  [
@@ -276,6 +288,10 @@
   true
  ],
  [
+  "GAME L2 R1 entrance finishes",
+  true
+ ],
+ [
   "GAME L2 R1 all pods filled",
   true
  ],
@@ -284,11 +300,19 @@
   true
  ],
  [
+  "GAME L2 R2 entrance finishes",
+  true
+ ],
+ [
   "GAME L2 R2 all pods filled",
   true
  ],
  [
   "GAME L2 R3 pods shown",
+  true
+ ],
+ [
+  "GAME L2 R3 entrance finishes",
   true
  ],
  [
@@ -304,6 +328,10 @@
   true
  ],
  [
+  "GAME L3 R1 entrance finishes",
+  true
+ ],
+ [
   "GAME L3 R1 all pods filled",
   true
  ],
@@ -312,11 +340,19 @@
   true
  ],
  [
+  "GAME L3 R2 entrance finishes",
+  true
+ ],
+ [
   "GAME L3 R2 all pods filled",
   true
  ],
  [
   "GAME L3 R3 pods shown",
+  true
+ ],
+ [
+  "GAME L3 R3 entrance finishes",
   true
  ],
  [

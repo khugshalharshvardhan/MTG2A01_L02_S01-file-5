@@ -124,7 +124,7 @@ T2 = {   # deck slide 5 — 5s, 0..30, camera (as T3), two child taps
     "lo": 0, "hi": 30, "step": 5, "friend_at": 30, "heading": "पाँच-पाँच की गिनती", "camera": True,
     "steps": [
         {"cap": "टप्पू का एक और दोस्त पुल के उस पार इंतज़ार कर रहा है। इस बार टप्पू पाँच-पाँच कदम की छलाँग लगाकर उससे मिलने जाएगा। आइए, टप्पू के साथ गिनते हैं!",
-         "clips": [clip("vo_t2_1", "टप्पू का एक और दोस्त पुल के उस पार इंतज़ार कर रहा है। इस बार टप्पू पाँच-पाँच कदम की छलाँग लगाकर उससे मिलने जाएगा। आइए, टप्पू के साथ गिनते हैं!", wave=True, glow_end=0, cam="all")]},
+         "clips": [clip("vo_t2_1", "टप्पू का एक और दोस्त पुल के उस पार इंतज़ार कर रहा है। इस बार टप्पू पाँच-पाँच कदम की छलाँग लगाकर उससे मिलने जाएगा। आइए, टप्पू के साथ गिनते हैं!", wave=True, glow_end=0, cam="tour")]},
         {"cap": "टप्पू शून्य पर है। यहाँ से पाँच कदम आगे गिनते हैं—एक, दो, तीन, चार, पाँच। टप्पू पाँच पर पहुँच गया!",
          "clips": [clip("vo_t2_2a", "टप्पू शून्य पर है। यहाँ से पाँच कदम आगे गिनते हैं—", cam="follow")]
                   + [{"vo": cnt(n), "dot": n} for n in (1, 2, 3, 4, 5)]
@@ -136,7 +136,7 @@ T2 = {   # deck slide 5 — 5s, 0..30, camera (as T3), two child taps
         {"cap": "एक और पाँच कदम की छलाँग! अब टप्पू बीस पर है।",
          "clips": [clip("vo_t2_5", "एक और पाँच कदम की छलाँग! अब टप्पू बीस पर है।", jump=[15, 20], pause_after=700)]},
         {"cap": "अब आप टप्पू पर टैप कीजिए। वह पाँच कदम आगे कूदेगा!",
-         "clips": [clip("vo_t2_6", "अब आप टप्पू पर टैप कीजिए। वह पाँच कदम आगे कूदेगा!", cam=[19, 31], tapcue=True)]},
+         "clips": [clip("vo_t2_6", "अब आप टप्पू पर टैप कीजिए। वह पाँच कदम आगे कूदेगा!", cam="follow", tapcue=True)]},
         {"cap": "देखिए! टप्पू पच्चीस पर पहुँच गया!", "wait_tap": True,
          "clips": [clip("vo_t2_7", "देखिए! टप्पू पच्चीस पर पहुँच गया!", jump=[20, 25])]},
         {"cap": "टप्पू पर फिर टैप कीजिए।",
@@ -144,9 +144,9 @@ T2 = {   # deck slide 5 — 5s, 0..30, camera (as T3), two child taps
         {"cap": "पाँच कदम की एक और छलाँग लगाकर टप्पू तीस पर पहुँच गया!", "wait_tap": True,
          "clips": [clip("vo_t2_9", "पाँच कदम की एक और छलाँग लगाकर टप्पू तीस पर पहुँच गया!", jump=[25, 30])]},
         {"cap": "वाह! टप्पू अपने दोस्त से मिल गया!",
-         "clips": [clip("vo_met", "वाह! टप्पू अपने दोस्त से मिल गया!", happy=True, cam="all")]},
+         "clips": [clip("vo_met", "वाह! टप्पू अपने दोस्त से मिल गया!", happy=True)]},
         {"cap": "पाँच, दस, पंद्रह, बीस, पच्चीस, तीस! ऐसे हम पाँच-पाँच करके गिनते हैं।",
-         "clips": [{"vo": cnt(n), "mark": n} for n in (5, 10, 15, 20, 25, 30)]
+         "clips": [{"vo": cnt(n), "mark": n, **({"cam": "recap"} if n == 5 else {})} for n in (5, 10, 15, 20, 25, 30)]
                   + [clip("vo_t2_11", "ऐसे हम पाँच-पाँच करके गिनते हैं।")]},
     ],
 }
@@ -155,7 +155,7 @@ T3 = {   # deck slide 6 — 10s, 0..50, camera, two child taps
     "lo": 0, "hi": 50, "step": 10, "friend_at": 50, "heading": "दस-दस की गिनती", "camera": True,
     "steps": [
         {"cap": "टप्पू का एक और दोस्त पुल के उस पार है। इस बार टप्पू दस-दस कदम की छलाँग लगाकर उससे मिलने जाएगा। आइए, उसके साथ गिनते हैं!",
-         "clips": [clip("vo_t3_1", "टप्पू का एक और दोस्त पुल के उस पार है। इस बार टप्पू दस-दस कदम की छलाँग लगाकर उससे मिलने जाएगा। आइए, उसके साथ गिनते हैं!", wave=True, cam="all")]},
+         "clips": [clip("vo_t3_1", "टप्पू का एक और दोस्त पुल के उस पार है। इस बार टप्पू दस-दस कदम की छलाँग लगाकर उससे मिलने जाएगा। आइए, उसके साथ गिनते हैं!", wave=True, cam="tour")]},
         {"cap": "टप्पू शून्य पर है। वह दस कदम की छलाँग लगाकर दस पर पहुँच गया!",
          "clips": [clip("vo_t3_2a", "टप्पू शून्य पर है।", glow=0, cam="follow"),
                    clip("vo_t3_2b", "वह दस कदम की छलाँग लगाकर दस पर पहुँच गया!", span=[0, 10], jump=[0, 10])]},
@@ -164,7 +164,7 @@ T3 = {   # deck slide 6 — 10s, 0..50, camera, two child taps
         {"cap": "एक और दस कदम की छलाँग! अब टप्पू तीस पर है।",
          "clips": [clip("vo_t3_4", "एक और दस कदम की छलाँग! अब टप्पू तीस पर है।", jump=[20, 30], pause_after=700)]},
         {"cap": "टप्पू पर टैप कीजिए।",       # OST (the VO is longer)
-         "clips": [clip("vo_t3_5", "अब आप टप्पू पर टैप कीजिए। वह दस कदम आगे कूदेगा!", cam=[29, 51], tapcue=True)]},
+         "clips": [clip("vo_t3_5", "अब आप टप्पू पर टैप कीजिए। वह दस कदम आगे कूदेगा!", cam="follow", tapcue=True)]},
         {"cap": "देखिए! टप्पू चालीस पर पहुँच गया!", "wait_tap": True,
          "clips": [clip("vo_t3_6", "देखिए! टप्पू चालीस पर पहुँच गया!", jump=[30, 40])]},
         {"cap": "टप्पू पर फिर टैप कीजिए।",
@@ -172,8 +172,8 @@ T3 = {   # deck slide 6 — 10s, 0..50, camera, two child taps
         {"cap": "दस कदम की एक और छलाँग लगाकर टप्पू पचास पर पहुँच गया!", "wait_tap": True,
          "clips": [clip("vo_t3_8", "दस कदम की एक और छलाँग लगाकर टप्पू पचास पर पहुँच गया!", jump=[40, 50])]},
         {"cap": "वाह! टप्पू अपने दोस्त से मिल गया! हमने दस-दस करके गिना—दस, बीस, तीस, चालीस, पचास!",
-         "clips": [{"vo": "vo_met", "happy": True, "cam": "all"},
-                   clip("vo_t3_9b", "हमने दस-दस करके गिना—")]
+         "clips": [{"vo": "vo_met", "happy": True},
+                   clip("vo_t3_9b", "हमने दस-दस करके गिना—", cam="recap")]
                   + [{"vo": cnt(n), "mark": n} for n in (10, 20, 30, 40, 50)]},
     ],
 }
@@ -333,23 +333,26 @@ def game():
             assert seq[-1] <= 100 and not set(extra) & set(seq)
             for n in seq:
                 say(n)
-            rounds.append({
-                "seq": seq, "prefilled": pre, "distractors": extra,
-                "vo": vo(f"vo_g_r_{step}_{r+1}",
-                         f"कुछ साथी यानों में बैठ गए हैं। {HI_NUM[start]} से {STEP_WORD[step]} करके गिनिए और खाली यानों में सही साथियों को बिठाइए!"),
-            })
+            # R6: only the first round of whichever level the child opens first speaks this line
+            # (who is seated); later rounds play on without instructions
+            rounds.append({"seq": seq, "prefilled": pre, "distractors": extra})
+            if r == 0:
+                rounds[-1]["vo"] = vo(f"vo_g_r_{step}_1",
+                                      f"कुछ साथी यानों में बैठ गए हैं। {HI_NUM[start]} से {STEP_WORD[step]} करके गिनिए और खाली यानों में सही साथियों को बिठाइए!")
         levels.append({
             "step": step, "label": f"{STEP_WORD[step]} की गिनती", "cast": CAST[step], "rounds": rounds,
-            "wrong": vo(f"vo_g_wrong_{step}", f"अरे! {STEP_WORD[step]} करके गिनिए। फिर कोशिश कीजिए!"),
             "done": vo(f"vo_g_done_{step}", LEVEL_DONE[step]),
         })
     return {
         "title": "अंतरिक्ष की सैर", "levels": levels,
-        "menu_vo": vo("vo_g_menu", "अंतरिक्ष की सैर के लिए यात्री तैयार हैं! सही संख्या वाले यात्रियों को खाली यानों में बिठाइए। पहले चुनिए—दो-दो, पाँच-पाँच या दस-दस की गिनती।"),
+        # R6: the menu opens with the title line only; 10 s idle → the choose line. Both are cut from the
+        # recorded menu clip (vo_g_menu) at its sentence pauses — Gemini TTS credits were exhausted.
+        "title_vo": vo("vo_g_title", "अंतरिक्ष की सैर के लिए यात्री तैयार हैं!"),
+        "choose_vo": vo("vo_g_choose", "पहले चुनिए—दो-दो, पाँच-पाँच या दस-दस की गिनती।"),
         "guide_vo": vo("vo_g_guide", "सही साथी को खींचकर खाली यान में बिठाइए।"),
-        "round_done_vo": vo("vo_g_round_done", "शाबाश! गिनती पूरी हुई। साथियो, उड़ान भरिए!"),
         "all_done_vo": vo("vo_g_all_done", "कमाल! आपने दो-दो, पाँच-पाँच और दस-दस करके गिनती पूरी कर ली!"),
-        "inactivity_ms": 7000,
+        "inactivity_ms": 10000,          # idle → ghost hint in play, choose line on the menu
+        "ghost_after_wrong": 3,          # every third wrong seat → ghost hint (no VO)
         # badge = number patch on each astronaut's chest, as fractions of the sprite (measured)
         "badge": {"sp_frog": [0.51, 0.62], "sp_rabbit": [0.52, 0.68], "sp_squirrel": [0.70, 0.62]},   # on each suit's chest star
         # rider = [helmet centre x, helmet top y] as sprite fractions (measured), to sit the helmet in a pod's dome
@@ -409,7 +412,7 @@ def build_card():
             s["audio"] = {"prompt": (d.get("intro") or d["q"])[0]["vo"], "hint": d["blanks"][0]["hint"],
                           "reveal": d["blanks"][0]["wa3"], "correct": d["blanks"][-1]["correct"]}
         elif t == "SPACE_PODS":
-            s["audio"] = {"prompt": d["menu_vo"]}
+            s["audio"] = {"prompt": d["title_vo"]}
     phases = {}
     for s in slides:
         phases[s["phase"]] = phases.get(s["phase"], 0) + 1
@@ -605,6 +608,11 @@ def compile_html(tmpl, card):
     html = html.replace('</head>', '<link rel="icon" type="image/webp" href="assets/Images/lesson_frog.webp">\n</head>', 1)
     j = html.rindex("\nboot();")
     html = html[:j] + "\n/* ===== [MTG2A01] lesson modules (4_ENGINE/mtg_modules.js) ===== */\n" + mods + "\n" + html[j:]
+    # the lesson music fades out on the game page, which plays its own space loop (bgm_space)
+    a = 'return !!(s && s.type === "MINI_GAME" &&'
+    if a not in html:
+        sys.exit("X  BGM onGame test not found")
+    html = html.replace(a, 'return !!(s && (s.type === "MINI_GAME" || s.type === "SPACE_PODS") &&', 1)
     # file4 hard-codes where pages start moving on by themselves; read it from the card
     a = "const AUTO_ADVANCE_FROM = 5;"
     if a not in html:

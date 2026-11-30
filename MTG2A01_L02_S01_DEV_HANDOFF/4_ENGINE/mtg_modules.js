@@ -175,36 +175,39 @@ function mtgLeafBob(leaf){
 function mtgHand(parent, x, y){ const h = mtgEl("img", "mtg-hand"); h.src = "assets/UI/nudge_hand_new.svg"; h.style.left = (x-20) + "px"; h.style.top = (y-4) + "px"; parent.appendChild(h); return h; }
 
 /* =====================================================================================
-   BRIDGE_TEACH — टप्पू crosses the stone bridge (deck slides 4–6)
-   data: lo, hi, step, friend_at, heading, camera?, steps[{cap, wait_tap?, clips[{vo, …actions}]}]
+   BRIDGE_TEACH — टप्पू crosses the pond on lily pads (deck slides 4–6)
+   data: lo, hi, step, heading, friend, camera?, steps[{cap, wait_tap?, clips[{vo, …actions}]}]
+   R6: no caption (the VO carries it; `cap` stays in the card as the script). टप्पू starts on lo and
+   the friend waits on hi; on the last jump the friend steps aside so both stand on that number.
+   Every pad, frog and number keeps one scale: the camera zooms the whole world, never the spacing.
    ===================================================================================== */
 SlideModules.BRIDGE_TEACH = { mount(host, slide){
   const d = slide.data, tok = mtgToken();
   state.ownsAudio = true;
   const card = host.closest(".tut-card");
   if(card){ card.classList.add("br-card"); const tp = card.querySelector(".tut-prompt"); if(tp) tp.textContent = d.heading || ""; }
-  // The scenery belongs to the viewport; only stones, labels and characters follow the camera.
   /* the scene bleeds to the frame's inner edges: measure the frame rather than assume its width */
   const _bleedL = card ? Math.max(0, host.offsetLeft - card.clientLeft) : 30;
   const VIEW_W = (card && card.clientWidth) ? card.clientWidth : 1113;
-  const VIEW_H = 320, FEET_Y = 226;
-  const span = d.hi - d.lo, START_SPACE = 100, END_SPACE = 220;
-  let U = d.camera ? 80 : (VIEW_W - START_SPACE - END_SPACE) / span;
-  const RW = Math.min(U * .86, 76), RH = RW * 52 / 160;
-  let WORLD_W = d.camera ? START_SPACE + span * U + END_SPACE : VIEW_W;
+  const VIEW_H = 400, FEET_Y = 286;
+  const span = d.hi - d.lo, START_SPACE = 96, END_SPACE = 130;
+  const U = d.camera ? 108 : (VIEW_W - START_SPACE - END_SPACE) / span;
+  const WORLD_W = d.camera ? START_SPACE + span * U + END_SPACE : VIEW_W;
   const X = n => START_SPACE + (n - d.lo) * U;
-  const ROCK_TOP = FEET_Y - 10, STONE_Y = FEET_Y - 2, NUM_Y = FEET_Y + 38;
+  const PW = Math.min(U * .94, 104), PH = PW * .4;                  // one pad size for every number
+  const FW = Math.max(100, Math.min(120, U * 1.1)), FH = FW * 813 / 1024;   // never much wider than one step
+  const SIDE = FW * .36;                                             // half the shared last pad each
+  const NUM_Y = FEET_Y + PH / 2 + 12;
   const LOTUS = "assets/Images/prop_lotus.svg";
+  const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const wrap = mtgEl("div", "br-wrap");
   const view = mtgEl("div", "br-view"); view.style.height = VIEW_H + "px"; view.style.width = VIEW_W + "px";
-  const world = mtgEl("div", "br-world"); world.style.setProperty("--unit",U+"px"); world.style.width = WORLD_W + "px"; world.style.height = VIEW_H + "px";
+  const world = mtgEl("div", "br-world"); world.style.setProperty("--unit", U + "px"); world.style.width = WORLD_W + "px"; world.style.height = VIEW_H + "px";
   const stones = {}, nums = {};
   for(let n = d.lo; n <= d.hi; n++){
-    const big = (n % d.step === 0);
-    const s = mtgEl("div", "br-rock" + (big ? " key" : ""));
-    const ratio=big?1:.8,restSize=Math.min(100,U*.86)*ratio,restHeight=restSize*52/160;
-    s.style.cssText="left:"+X(n)+"px;top:"+(ROCK_TOP+(RH-restHeight)/2)+"px;width:"+restSize+"px;height:"+restHeight+"px";
+    const s = mtgEl("div", "br-rock" + (n % d.step === 0 ? " key" : ""));
+    s.style.cssText = "left:"+X(n)+"px;top:"+(FEET_Y - PH * .5)+"px;width:"+PW+"px;height:"+PH+"px";
     const im = mtgEl("img"); im.src = LOTUS; im.alt = ""; s.appendChild(im);
     world.appendChild(s); stones[n] = s;
     const lb = mtgEl("div", "br-num", String(n));
@@ -213,143 +216,85 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
   }
   const svg = document.createElementNS(MTG_SVG, "svg"); svg.setAttribute("class", "br-svg");
   svg.setAttribute("width", WORLD_W); svg.setAttribute("height", VIEW_H); world.appendChild(svg);
-  const bridgeArcs=[];
-  const dot = mtgEl("div", "br-dot"); dot.style.top = (ROCK_TOP + RH * 0.3) + "px"; world.appendChild(dot);
-  // Distinct landing and resting leaves leave room for both frogs at the far end.
-  const FW = 104, FH = 84;
-  const FRW = 100, FRH = 81;let friendX = X(d.hi) + 140;
-  const rest = mtgEl("img", "br-rest-leaf"); rest.src = LOTUS; rest.alt = "";
-  rest.style.cssText = "left:"+friendX+"px;top:"+(FEET_Y-10)+"px;width:136px;height:44px";
-  world.appendChild(rest);
-  const friend = mtgEl("img", "br-friend"); friend.src = mtgImg(d.friend || "lesson_friend_gold");
-  friend.alt = "टप्पू का दोस्त";
-  friend.style.cssText = "left:"+friendX+"px;top:"+(FEET_Y-FRH)+"px;width:"+FRW+"px;height:"+FRH+"px;object-fit:contain";
+  const dot = mtgEl("div", "br-dot"); dot.style.top = (FEET_Y - 3) + "px"; world.appendChild(dot);
+  const friend = mtgEl("img", "br-friend"); friend.src = mtgImg(d.friend || "lesson_friend_gold"); friend.alt = "टप्पू का दोस्त";
+  friend.style.cssText = "left:"+X(d.hi)+"px;top:"+(FEET_Y - FH * 1.05)+"px;width:"+FW+"px;height:"+(FH * 1.05)+"px;object-fit:contain;object-position:50% 100%";
   world.appendChild(friend);
   const frog = mtgEl("img", "br-frog"); frog.src = mtgImg("lesson_frog"); frog.alt = "टप्पू";
-  frog.style.width = FW + "px";frog.style.height=FH+"px";frog.style.objectFit="contain";frog.style.top = (FEET_Y-FH) + "px";
+  frog.style.cssText = "width:"+FW+"px;height:"+FH+"px;object-fit:contain;top:"+(FEET_Y - FH)+"px";
   let at = d.lo; frog.style.left = X(at) + "px"; world.appendChild(frog);
   view.appendChild(world); wrap.appendChild(view);
-  const cap = mtgEl("section", "br-cap");cap.setAttribute("aria-label","साथ में पढ़िए");
-  const captionText=mtgEl("p","br-caption-text"),countStrip=mtgEl("div","br-count-strip");
-  cap.appendChild(captionText);cap.appendChild(countStrip);wrap.appendChild(cap);
   wrap.style.margin = `0 0 0 ${-_bleedL}px`; wrap.style.width = VIEW_W + "px";
   host.appendChild(wrap);
 
-  // A close view for each hop; a separate, equally spaced milestone recap.
-  // Never shrink the characters to squeeze fifty unit labels into one viewport.
-  let overview=false,layoutFrame=0;
-  function paintGeometry(unit){
-    U=unit;WORLD_W=START_SPACE+span*U+END_SPACE;world.style.setProperty("--unit",U+"px");
-    Object.keys(stones).forEach(k=>{
-      const ratio=stones[k].classList.contains("key")?1:.8,size=Math.min(100,U*.86)*ratio,h=size*52/160;
-      stones[k].style.width=size+"px";stones[k].style.height=h+"px";stones[k].style.top=(ROCK_TOP+(RH-h)/2)+"px";
-    });
-    world.style.width=WORLD_W+"px";svg.setAttribute("width",WORLD_W);
-    Object.keys(stones).forEach(k=>{stones[k].style.left=X(+k)+"px";nums[k].style.left=X(+k)+"px";});
-    friendX=X(d.hi)+140;friend.style.left=rest.style.left=friendX+"px";frog.style.left=X(at)+"px";
-    bridgeArcs.forEach(r=>mtgMoveArc(r.node,X(r.from),X(r.to),STONE_Y-2,r.lift));
-    world.dataset.unitSpacing=U.toFixed(3);
+  // Camera: translate plus a uniform zoom about the feet line, on one animation clock.
+  let camera = {x:0, z:1}, cameraFrame = 0, cameraFinish = null, recap = false, touring = null;
+  function paintCamera(x, z){
+    camera = {x, z}; world.style.setProperty("--z", z);
+    world.style.transform = "translate("+(-x)+"px,"+(FEET_Y * (1 - z))+"px) scale("+z+")";
+    Object.keys(nums).forEach(k=>{ const sx = X(+k) * z - x; nums[k].style.visibility = sx < 18 || sx > VIEW_W - 18 ? "hidden" : ""; });
   }
-  function rangeTarget(a,b,unit){
-    const width=START_SPACE+span*unit+END_SPACE,x=n=>START_SPACE+(n-d.lo)*unit;
-    const left=Math.max(0,x(Math.max(d.lo,a))-80),right=b>=d.hi?width:Math.min(width,x(b)+80);
-    const z=Math.min(1,VIEW_W/(right-left));
-    return {x:Math.max(0,Math.min(width*z-VIEW_W,(left+right)*z/2-VIEW_W/2)),z};
-  }
-  function layoutOverview(on,a=at,b=Math.min(d.hi,at+d.step),ms=950){
-    if(!d.camera)return Promise.resolve();
-    const targetUnit=on?(VIEW_W-START_SPACE-END_SPACE)/span:80;
-    if(overview===on&&Math.abs(U-targetUnit)<.01)return Promise.resolve();
-    if(cameraFrame){cancelAnimationFrame(cameraFrame);cameraFrame=0;if(cameraFinish)cameraFinish();cameraFinish=null;}
-    const fromUnit=U,fromCamera={...camera},target=on?{x:0,z:1}:rangeTarget(a,b,targetUnit),start=performance.now();
-    const fromMinor=parseFloat(world.style.getPropertyValue('--minor-opacity')||'1'),toMinor=on?0:1;
-    world.dataset.layoutMoving='true';world.dataset.layoutTarget=on?'compact':'expanded';
-    return new Promise(resolve=>{
-      function tick(now){
-        if(tok!==_mtgTok){layoutFrame=0;resolve();return;}
-        const t=ms&&!reduceMotion()?Math.min(1,(now-start)/ms):1,e=t*t*(3-2*t);
-        paintGeometry(fromUnit+(targetUnit-fromUnit)*e);
-        paintCamera(fromCamera.x+(target.x-fromCamera.x)*e,fromCamera.z+(target.z-fromCamera.z)*e);
-        world.style.setProperty('--minor-opacity',fromMinor+(toMinor-fromMinor)*e);
-        if(t<1)layoutFrame=requestAnimationFrame(tick);
-        else{layoutFrame=0;overview=on;world.classList.toggle('overview',on);world.dataset.layoutMoving='false';resolve();}
-      }
-      tick(start);
-    });
-  }
-  function showCaption(c){
-    const text=mtgText(c.vo);if(!text)return;
-    if(/^vo_c_\d+$/.test(c.vo)){
-      countStrip.querySelectorAll(".current").forEach(e=>e.classList.remove("current"));
-      const chip=mtgEl("span","br-count-word current");chip.textContent=text;countStrip.appendChild(chip);
-    }else{
-      captionText.textContent=text;
-      if(at!==d.hi||countStrip.children.length<5)countStrip.replaceChildren();
-    }
-    cap.dataset.clip=c.vo;
-  }
-
-  // Scale, translation and labels share one animation clock anchored at the feet.
-  let cam = d.camera ? "all" : null, cameraFrame = 0, cameraFinish = null;
-  let camera = {x:0,z:1};
-  const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function paintCamera(x,z){
-    camera={x,z}; world.style.setProperty("--z",z);
-    world.classList.toggle("zoomed",z<.48);
-    world.style.transform="translate("+(-x)+"px,"+(FEET_Y*(1-z))+"px) scale("+z+")";
-    Object.keys(nums).forEach(k=>{const screenX=X(+k)*z-x;nums[k].style.visibility=screenX<24||screenX>VIEW_W-24?"hidden":"";});
-  }
-  function cameraTo(x,z,ms=700){
+  function cameraTo(x, z, ms=700){
+    if(!d.camera) return Promise.resolve();
     if(cameraFrame) cancelAnimationFrame(cameraFrame);
     if(cameraFinish) cameraFinish();
-    const from={...camera}, start=performance.now();
-    world.dataset.cameraMoving="true";
+    x = Math.max(0, Math.min(WORLD_W * z - VIEW_W, x));
+    const from = {...camera}, start = performance.now();
+    world.dataset.cameraMoving = "true";
     return new Promise(resolve=>{
-      cameraFinish=resolve;
+      cameraFinish = resolve;
       function tick(now){
-        if(tok!==_mtgTok){cameraFrame=0;cameraFinish=null;resolve();return;}
-        const t=ms&&!reduceMotion()?Math.min(1,(now-start)/ms):1, ease=t*t*(3-2*t);
-        paintCamera(from.x+(x-from.x)*ease,from.z+(z-from.z)*ease);
-        if(t<1) cameraFrame=requestAnimationFrame(tick);
-        else{cameraFrame=0;cameraFinish=null;world.dataset.cameraMoving="false";resolve();}
+        if(tok !== _mtgTok){ cameraFrame = 0; cameraFinish = null; resolve(); return; }
+        const t = ms && !reduceMotion() ? Math.min(1, (now - start) / ms) : 1, e = t * t * (3 - 2 * t);
+        paintCamera(from.x + (x - from.x) * e, from.z + (z - from.z) * e);
+        if(t < 1) cameraFrame = requestAnimationFrame(tick);
+        else { cameraFrame = 0; cameraFinish = null; world.dataset.cameraMoving = "false"; resolve(); }
       }
       tick(start);
     });
   }
-  function rangeCamera(a,b,ms=700){
-    const left=Math.max(0,X(Math.max(d.lo,a))-80);
-    const right=b>=d.hi?WORLD_W:Math.min(WORLD_W,X(b)+80);
-    const z=Math.min(1,VIEW_W/(right-left));
-    const x=Math.max(0,Math.min(WORLD_W*z-VIEW_W,(left+right)*z/2-VIEW_W/2));
-    return cameraTo(x,z,ms);
+  function rangeCamera(a, b, ms=700){
+    const left = Math.max(0, X(Math.max(d.lo, a)) - 90), right = Math.min(WORLD_W, X(Math.min(d.hi, b)) + (b >= d.hi ? END_SPACE : 90));
+    const z = Math.min(1, VIEW_W / (right - left));
+    return cameraTo((left + right) * z / 2 - VIEW_W / 2, z, ms);
   }
-  function applyCam(mode,ms=700){
-    if(!d.camera)return Promise.resolve();
-    cam=mode;
-    if(mode==="all")return layoutOverview(true,at,d.hi,ms);
-    if(overview)return layoutOverview(false,at,Math.min(d.hi,at+d.step),950);
-    if(Array.isArray(mode))return rangeCamera(at,Math.min(d.hi,at+d.step),ms);
-    return rangeCamera(at,Math.min(d.hi,at+d.step),ms);
+  // the recap pans along the count, close enough to keep pads and frogs readable, rather than shrinking 0–50 into one frame
+  const RECAP_Z = Math.min(1, Math.max(.72, VIEW_W / WORLD_W));
+  const recapOn = n => cameraTo(X(n) * RECAP_Z - VIEW_W / 2, RECAP_Z, 600);
+  async function tour(){           // «…दोस्त पुल के उस पार है»: glide to the friend, then back to टप्पू
+    await cameraTo(WORLD_W, 1, 1700); await mtgWait(900, tok); await cameraTo(0, 1, 1400);
   }
-  layoutOverview(!!d.camera,at,d.hi,0);paintCamera(0,1);
+  function applyCam(mode){
+    if(!d.camera) return Promise.resolve();
+    recap = mode === "recap";
+    if(mode === "tour"){ touring = tour().catch(()=>{}); return Promise.resolve(); }   // runs under the VO
+    if(mode === "recap") return cameraTo(0, RECAP_Z, 900);
+    if(Array.isArray(mode)) return rangeCamera(mode[0], mode[1]);
+    return rangeCamera(at, Math.min(d.hi, at + d.step));
+  }
+  paintCamera(0, 1);
 
-  const visited=new Set();
-  const glow = n => { if(visited.has(n)){mtgPulse(stones[n], "glow", 650);mtgPulse(nums[n], "glow", 650);} };
-  const mark = n => { visited.add(n);stones[n].classList.add("mark");nums[n].classList.add("mark","big"); };
+  const visited = new Set();
+  const glow = n => { mtgPulse(stones[n], "glow", 650); mtgPulse(nums[n], "glow", 650); };
+  const mark = n => { visited.add(n); stones[n].classList.add("mark"); nums[n].classList.add("mark", "big"); };
+  // the spoken count: each number pops out and back as its word starts
+  const pop = n => { mtgPulse(nums[n], "pop", 720); mtgPulse(stones[n], "glow", 650); if(recap) recapOn(n); };
   const clearLit = () => Object.values(stones).forEach(s => s.classList.remove("lit"));
+  function makeRoom(){ friend.classList.add("scoot"); friend.style.left = (X(d.hi) + SIDE) + "px"; mtgPulse(friend, "bounce", 900); }
   async function jump(a, b){
     clearLit(); dot.classList.remove("show");
-    if(d.camera){await layoutOverview(false,a,b,950);await rangeCamera(a,b,420);}
-    const lift=Math.max(12,Math.min(62,FEET_Y-FH-22));
+    if(d.camera) await rangeCamera(a, b, 420);
+    const meet = b === d.hi, to = meet ? X(b) - SIDE : X(b);
+    const lift = Math.max(12, Math.min(62, FEET_Y - FH - 22));
     mark(a); // Keep the starting endpoint visible alongside every completed landing.
-    view.dataset.jumpActive="true";
-    bridgeArcs.push({node:mtgArc(svg,X(a),X(b),STONE_Y-2,lift,null,{duration:950,start:.12,end:.84}),from:a,to:b,lift});
-    await mtgHop(frog,X(a),X(b),lift,950,{
-      onTakeoff:()=>{mtgLeafBob(stones[a]);mtgPondRipple(world,X(a),FEET_Y+5);},
-      onLand:()=>{mtgLeafBob(stones[b]);mtgPondRipple(world,X(b),FEET_Y+5);}
+    view.dataset.jumpActive = "true";
+    mtgArc(svg, X(a), X(b), FEET_Y - 4, lift, null, {duration:950, start:.12, end:.84});
+    await mtgHop(frog, X(a), to, lift, 950, {
+      onTakeoff:()=>{ mtgLeafBob(stones[a]); mtgPondRipple(world, X(a), FEET_Y + 5); if(meet) makeRoom(); },
+      onLand:()=>{ mtgLeafBob(stones[b]); mtgPondRipple(world, X(b), FEET_Y + 5); }
     });
-    view.dataset.jumpActive="false";
-    at=b;view.dataset.landedAt=String(at);mark(b);glow(b);
+    view.dataset.jumpActive = "false";
+    at = b; view.dataset.landedAt = String(at); mark(b); glow(b);
   }
   async function spanLight(a, b){ for(let n = a + 1; n <= b; n++){ stones[n].classList.add("lit"); await mtgWait(85, tok); } }
   async function runClip(c){
@@ -359,12 +304,12 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
     if(c.wave) mtgPulse(friend, "wave", 1400);
     if(c.glow != null) glow(c.glow);
     if(c.dot != null){ dot.style.left = X(c.dot) + "px"; dot.classList.add("show"); stones[c.dot].classList.add("lit"); }
-    if(c.mark != null && visited.has(c.mark)) glow(c.mark);
+    if(c.mark != null) pop(c.mark);
     if(c.happy){ mtgPulse(frog, "bounce", 900); mtgPulse(friend, "bounce", 900); }
-    showCaption(c);
     const voDone = mtgSay(c.vo, tok);
     if(c.jump){ await mtgWait(250, tok); if(c.span) await spanLight(c.jump[0], c.span[1]); await jump(c.jump[0], c.jump[1]); }
     await voDone;
+    if(touring){ await touring; touring = null; }
     if(c.wave_end) mtgPulse(friend, "wave", 1400);
     if(c.glow_end != null) glow(c.glow_end);
     if(c.pause_after) await mtgWait(c.pause_after, tok);
@@ -393,7 +338,6 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
     await mtgWait(350, tok);
     for(const st of d.steps){
       if(st.wait_tap) await waitTap();
-      countStrip.replaceChildren();cap.dataset.smeText=st.cap;
       lastStep = st;
       for(const c of st.clips) await runClip(c);
       await mtgWait(250, tok);
@@ -416,11 +360,11 @@ function mtgNumberLine(o){
   ln.setAttribute("d", `M10,${o.baseY} H${o.width - 10} M22,${o.baseY - 9} L8,${o.baseY} L22,${o.baseY + 9} M${o.width - 22},${o.baseY - 9} L${o.width - 8},${o.baseY} L${o.width - 22},${o.baseY + 9}`);
   if(o.noArrows) ln.setAttribute("d", `M${X(o.lo)},${o.baseY} H${X(o.hi)}`);
   svg.appendChild(ln);
-  const segs = {}, labels = {};
+  const segs = {}, labels = {}, ticks = {};
   for(let n = o.lo; n <= o.hi; n++){
     const big = o.bigEvery && n % o.bigEvery === 0;
     if(o.dots){ const c = document.createElementNS(MTG_SVG, "circle"); c.setAttribute("cx", X(n)); c.setAttribute("cy", o.baseY); c.setAttribute("r", 7); c.setAttribute("class", "nl-dotpt"); svg.appendChild(c); }
-    else { const t = document.createElementNS(MTG_SVG, "path"); t.setAttribute("d", `M${X(n)},${o.baseY - (big ? 15 : 10)} V${o.baseY + (big ? 15 : 10)}`); t.setAttribute("class", "nl-tick" + (big ? " big" : "")); svg.appendChild(t); }
+    else { const t = document.createElementNS(MTG_SVG, "path"); t.setAttribute("d", `M${X(n)},${o.baseY - (big ? 15 : 10)} V${o.baseY + (big ? 15 : 10)}`); t.setAttribute("class", "nl-tick" + (big ? " big" : "")); svg.appendChild(t); ticks[n] = t; }
     if(n < o.hi){ const s = document.createElementNS(MTG_SVG, "path"); s.setAttribute("d", `M${X(n)},${o.baseY} H${X(n + 1)}`); s.setAttribute("class", "nl-seg"); svg.appendChild(s); segs[n] = s; }
     if(!o.every || n % o.every === 0 || n === o.lo || n === o.hi){
       const l = mtgEl("div", "nl-lbl", String(n)); l.style.left = X(n) + "px"; l.style.top = (o.baseY + 18) + "px"; root.appendChild(l); labels[n] = l;
@@ -430,6 +374,7 @@ function mtgNumberLine(o){
   return { root, svg, X, U, segs, labels,
     glow(n, ms){ const l = labels[n]; if(l) mtgPulse(l, "glow", ms || 1600); },
     hold(n){ const l = labels[n]; if(l) l.classList.add("landed"); },
+    here(n){ Object.values(ticks).forEach(t => t.classList.remove("here")); if(ticks[n]){ ticks[n].classList.add("here"); svg.appendChild(ticks[n]); } },
     async walk(a, b, tok){ Object.values(segs).forEach(s=>s.classList.remove("lit")); for(let n=a;n<b;n++){ if(segs[n])segs[n].classList.add("lit");await mtgWait(1000,tok); } },
     unwalk(){ Object.values(segs).forEach(s => s.classList.remove("lit")); } };
 }
@@ -471,6 +416,17 @@ function mtgOptions(host, values, onPick){
       b.animate([{translate:"0 0"},{translate:"-9px 0"},{translate:"9px 0"},{translate:"-6px 0"},{translate:"6px 0"},{translate:"0 0"}],{duration:400,easing:"ease-in-out"});
     } };
 }
+/* the chosen option travels into its blank (stage coordinates are scaled by --scale) */
+function mtgFlyInto(btn, box, tok){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
+  const r1 = btn.getBoundingClientRect(), r2 = box.getBoundingClientRect();
+  const dx = (r2.left + r2.width / 2 - r1.left - r1.width / 2) / sc, dy = (r2.top + r2.height / 2 - r1.top - r1.height / 2) / sc;
+  btn.style.zIndex = "30";
+  const a = btn.animate([{transform:"translate(0,0) scale(1)"},{transform:`translate(${dx*.5}px,${dy*.5-40}px) scale(1.08)`,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.82)`}],
+    {duration:520, easing:"cubic-bezier(.4,0,.3,1)", fill:"forwards"});
+  return a.finished.then(()=>{ if(tok !== _mtgTok) throw MTG_STOP; }, ()=>{});
+}
 /* WA3: fade + disable everything except the answer, pulse it, hand cue — no tick before the tap */
 function mtgGuideTo(opts, answer){
   opts.lockTo(answer);
@@ -505,7 +461,7 @@ SlideModules.JUMP_PICK = { mount(host, slide){
   }
   const frog = mtgEl("img", "jp-frog"); frog.src = mtgImg(d.frog || "lesson_frog");frog.alt="मेंढक";frog.style.left = nl.X(d.at) + "px";
   if(d.frog){frog.dataset.faceFlip='true';frog.style.transform='translate(-50%,0) scaleX(-1)';}
-  nl.root.appendChild(frog);
+  nl.root.appendChild(frog); nl.here(d.at);
   host.appendChild(board);
   let tries = 0, busy = true, solved = false;
   const opts = mtgOptions(host, d.options, (v, b)=> pick(v, b));
@@ -514,7 +470,7 @@ SlideModules.JUMP_PICK = { mount(host, slide){
   function pick(v, b){
     if(busy || solved) return;
     if(v === d.answer){
-      solved = true; busy = true; opts.enable(false); stopNudge();
+      solved = true; busy = true; opts.enable(false); stopNudge(); nl.unwalk();
       b.classList.remove("guide"); b.classList.add("right");
       opts.cells.forEach(c=>{if(c!==b)c.classList.add("option-gone");});
       SwiftPAL.emit("jump_pick_correct", { slide_id: slide.id, attempts: tries + 1 });
@@ -525,7 +481,7 @@ SlideModules.JUMP_PICK = { mount(host, slide){
         const lift=jumpLift;
         mtgArc(nl.svg,nl.X(d.at),nl.X(d.answer),136,lift,null,{duration:900,start:.12,end:.84});
         await mtgHop(frog, nl.X(d.at), nl.X(d.answer), lift, 900);
-        nl.hold(d.answer);
+        nl.hold(d.answer); nl.here(d.answer);
         await voDone;
         setNavActive(true);
       });
@@ -539,7 +495,7 @@ SlideModules.JUMP_PICK = { mount(host, slide){
       await mtgWait(450, tok);
       if(tries === 1){ mtgOst(d.wa1.ost); if(d.wa1.replay_q) await playQ(); else await mtgSay(d.wa1.vo, tok); }
       else if(tries === 2){ mtgOst(d.wa2.ost); state.hintUsed = true;
-        const voDone = mtgSay(d.wa2.vo, tok); await mtgWait(300, tok); await nl.walk(d.at, d.answer, tok);nl.glow(d.answer,1500); await voDone; await mtgWait(500, tok); }
+        const voDone = mtgSay(d.wa2.vo, tok); await mtgWait(300, tok); await nl.walk(d.at, d.answer, tok);nl.glow(d.answer,1500); await voDone; await mtgWait(500, tok); nl.unwalk(); }
       else { mtgOst(d.wa3.ost); state.scaffoldLevel = 3; await mtgSay(d.wa3.vo, tok); mtgGuideTo(opts, d.answer); }
       busy = false; opts.enable(true);
       if(tries >= 3) opts.cells.forEach(c => { if(c.classList.contains("faded")) c.disabled = true; });
@@ -612,11 +568,16 @@ SlideModules.SEQ_FILL = { mount(host, slide){
     const bl = d.blanks[bi], idx = blanks[bi];
     if(v === bl.answer){
       busy = true; opts.enable(false); stopNudge();
-      b.classList.remove("guide"); opts.consume(b);
+      b.classList.remove("guide");
+      const last = bi === blanks.length - 1;
+      if(last) opts.cells.forEach(c => { if(c !== b) c.classList.add("option-gone"); });
       SwiftPAL.emit("seq_fill_correct", { slide_id: slide.id, blank: bi, attempts: tries + 1 });
       mtgRun(async()=>{
-        mtgRight(true); confettiCannon(); setSwMood("celebrate"); mtgOst(mtgText(bl.correct));
-        const box = boxes[idx]; box.textContent = String(v); box.classList.remove("blank", "active"); box.classList.add("filled");
+        mtgRight(true); setSwMood("celebrate"); mtgOst(mtgText(bl.correct));
+        const box = boxes[idx];
+        await mtgFlyInto(b, box, tok);
+        opts.consume(b); confettiCannon();
+        box.textContent = String(v); box.classList.remove("blank", "active"); box.classList.add("filled");
         mtgPulse(box, "glow", 1500);
         const voDone = mtgSay(bl.correct, tok);
         await hopTo(idx);
@@ -674,23 +635,51 @@ SlideModules.SEQ_FILL = { mount(host, slide){
 /* =====================================================================================
    SPACE_PODS — independent game «अंतरिक्ष की सैर» (deck slides 12–16)
    Menu (2s / 5s / 10s) → 3 rounds each → back to the menu with a badge → all 3 done → next slide.
+   R6 (SME: "playful, responsive, less VO"): the menu plays only its title line and its cards float;
+   10 s idle → the cards call, then one short choose line. The first round of the game says who is
+   seated and demonstrates once; later rounds play straight on under soft space music. A wrong seat
+   is an engine sputter with smoke (no VO); every third wrong try, or 10 s idle, a faint ghost of the
+   next animal floats to its pod and back. A full row chimes and lifts off at once. Waiting animals
+   travel between places on the ground instead of wiggling on the spot.
    ===================================================================================== */
+/* the game's own music: a soft loop that steps back under every spoken line */
+const mtgSpaceMusic = {
+  el: null, vol: 0, want: 0, timer: 0, BASE: .2, LOW: .06,
+  start(){
+    if(!this.el){ const s = "assets/Audio/bgm_space." + AUDIO_EXT; this.el = new Audio((typeof _av === "function") ? _av(s) : s); this.el.loop = true; this.el.volume = 0; }
+    this.want = this.BASE; this.el.play().catch(()=>{});
+    if(!this.timer) this.timer = setInterval(()=> this.tick(), 50);
+  },
+  duck(on){ if(this.want) this.want = on ? this.LOW : this.BASE; },
+  stop(){ this.want = 0; },
+  tick(){
+    if(!this.el) return;
+    this.vol += (this.want - this.vol) * (this.want < this.vol ? .35 : .08);
+    if(Math.abs(this.want - this.vol) < .003) this.vol = this.want;
+    try{ this.el.volume = Math.max(0, Math.min(1, this.vol)); }catch(e){}
+    if(!this.want && this.vol < .004){ this.el.pause(); clearInterval(this.timer); this.timer = 0; }
+  }
+};
 SlideModules.SPACE_PODS = { mount(host, slide){
   const g = slide.data, tok = mtgToken();
   state.ownsAudio = true;
+  // the engine's 7 s idle replay would re-read the prompt over the running game; the game owns its idle cues
+  state.replayAudio = ()=>{};
   $("stage").classList.add("mtg-game"); document.body.classList.add("mtg-game");
   const root = mtgEl("div", "sp-root"); $("stage").appendChild(root);
   const done = new Set();
-  let narrationBusy=false,levelRunning=false,travel=0;
+  let narrationBusy=false,levelRunning=false,travel=0,introDone=false;
   const universe=mtgEl('div','sp-universe','<div class="sp-cosmos"></div><div class="sp-rails"></div>');
   universe.setAttribute('aria-hidden','true');document.body.prepend(universe);
   let scene = mtgEl("div", "sp-scene");root.appendChild(scene);
   const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  mtgSpaceMusic.start();
   let lastAnimal=-Infinity;
   function animalSound(cast){if(performance.now()-lastAnimal<450)return;lastAnimal=performance.now();mtgSound(cast==='sp_frog'?'sfx_frog_croak':cast==='sp_rabbit'?'sfx_space_rabbit':'sfx_space_squirrel',.16);}
   let narrationQueue=Promise.resolve();
   const say = id=>{
-    const task=narrationQueue.then(async()=>{mtgAlive(tok);narrationBusy=true;root.dataset.narrating='true';try{await mtgSay(id,tok);}finally{narrationBusy=false;root.dataset.narrating='false';}});
+    const task=narrationQueue.then(async()=>{mtgAlive(tok);narrationBusy=true;root.dataset.narrating='true';mtgSpaceMusic.duck(true);
+      try{await mtgSay(id,tok);}finally{narrationBusy=false;root.dataset.narrating='false';mtgSpaceMusic.duck(false);}});
     narrationQueue=task.catch(()=>{});return task;
   };
   const CAST_ART={sp_frog:'spaceport_frog',sp_rabbit:'spaceport_rabbit',sp_squirrel:'spaceport_squirrel'};
@@ -717,25 +706,43 @@ SlideModules.SPACE_PODS = { mount(host, slide){
     const nb = mtgEl("div", "sp-podnum", String(n)); pod.appendChild(nb);
     return nb;
   }
-  function puff(pod){
-    for(let i = 0; i < 7; i++){
-      const p = mtgEl("span", "sp-puff");
-      const ang = Math.PI/2+(i / 6-.5)*Math.PI;
-      p.style.setProperty("--dx", Math.cos(ang) * 58 + "px"); p.style.setProperty("--dy", Math.sin(ang) * 36 + "px");
-      p.style.animationDelay = (i * 25) + "ms";
-      pod.appendChild(p); setTimeout(()=> p.remove(), 900);
+  /* particles from a pod: grey smoke from the engine (a sputter) or gold sparks (a seat) */
+  function burst(pod, cls, count, rx, ry, life){
+    for(let i = 0; i < count; i++){
+      const p = mtgEl("span", cls);
+      const ang = cls === "sp-puff" ? Math.PI/2+(i/(count-1)-.5)*Math.PI*1.1 : i/count*Math.PI*2;
+      p.style.setProperty("--dx", Math.cos(ang) * rx * (.7 + Math.random()*.5) + "px"); p.style.setProperty("--dy", Math.sin(ang) * ry * (.7 + Math.random()*.5) + "px");
+      p.style.animationDelay = (i * 30) + "ms";
+      pod.appendChild(p); setTimeout(()=> p.remove(), life + i * 30);
     }
   }
   const shuffle = arr => { const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   // ---------------- MENU ----------------
+  let menuIdle = 0, menuNudges = 0;
+  function armMenuIdle(){
+    clearTimeout(menuIdle);
+    if(menuNudges >= 2) return;
+    menuIdle = setTimeout(async()=>{
+      if(tok !== _mtgTok || levelRunning || !scene.querySelector('.sp-menu')) return;
+      if(narrationBusy){ armMenuIdle(); return; }
+      menuNudges++;
+      const cards = [...scene.querySelectorAll('.sp-card:not(.done)')];
+      cards.forEach((c, k)=> setTimeout(()=> mtgPulse(c, 'call', 900), k * 220));   // the cards call first…
+      await mtgWait(cards.length * 220 + 600, tok);
+      if(levelRunning) return;
+      await say(g.choose_vo).catch(()=>{});                                         // …then one short line
+      armMenuIdle();
+    }, g.inactivity_ms);
+  }
   function menu(){
     levelRunning=false;root.removeAttribute('data-step');root.dataset.playable='false';
-    scene.innerHTML = "";
+    scene.innerHTML = "";menuNudges = 0;
     scene.appendChild(mtgEl("div", "sp-title big", "★ " + g.title + " ★"));
     const row = mtgEl("div", "sp-menu");
     g.levels.forEach((L, i)=>{
       const c = mtgEl("button", "sp-card c" + i + (done.has(i) ? " done" : "")); c.type = "button";
+      c.style.setProperty("--i", i);
       c.disabled=done.has(i);c.setAttribute('aria-label',L.label+(done.has(i)?', पूर्ण':', शुरू करें'));
       c.appendChild(mtgEl('div','sp-mission-step',String(L.step)));
       const art = mtgEl("div", "sp-card-art");
@@ -745,7 +752,7 @@ SlideModules.SPACE_PODS = { mount(host, slide){
       c.appendChild(mtgEl("div", "sp-card-lbl", L.label));
       c.appendChild(mtgEl("div", "sp-card-play", done.has(i) ? "✔" : "▶"));
       if(done.has(i)) c.appendChild(mtgEl("div", "sp-card-badge", "★"));
-      c.onclick = ()=>{ if(done.has(i)||levelRunning || tok !== _mtgTok) return;levelRunning=true;sfxTap();mtgSound('sfx_space_ready',.18);runLevel(i); };
+      c.onclick = ()=>{ if(done.has(i)||levelRunning || tok !== _mtgTok) return;levelRunning=true;clearTimeout(menuIdle);sfxTap();mtgSound('sfx_space_ready',.18);runLevel(i); };
       row.appendChild(c);
     });
     scene.appendChild(row);
@@ -771,38 +778,61 @@ SlideModules.SPACE_PODS = { mount(host, slide){
       const ground = mtgEl("div", "sp-ground");
       const pool = shuffle(R.seq.filter((n, i) => !R.prefilled.includes(i)).concat(R.distractors));
       const W = 1333 - 190, x0 = 95, gap = W / pool.length;
+      const slots = pool.map((n, k)=> x0 + gap * k + gap / 2 - 75);          // resting places on the ground
       const walkers = pool.map((n, k)=>{
-        const a = astronaut(L.cast, n, "walker"); a.style.left = (x0 + gap * k + gap / 2 - 75) + "px";
-        a.dataset.home=String(x0+gap*k+gap/2-75);a.style.setProperty("--sway-delay",(-k*.7)+"s");if(!reduced())a.style.left="1400px";
+        const a = astronaut(L.cast, n, "walker"); a.style.left = slots[k] + "px";
+        a._x = slots[k]; a._slot = k; a.dataset.home = String(slots[k]);
+        a.style.setProperty("--sway-delay",(-k*.7)+"s");if(!reduced())a.style.left="1400px";
         ground.appendChild(a); return a;
       });
       scene.appendChild(ground);
-      let wrongSaid = false, finished = false, idleT = null, guidedOnce = false, busyVo = true;
+      let finished = false, idleT = null, busyVo = true, wrongs = 0;
       let selected = null, tapLocked = false;
-      // A shared clock keeps correct animals and distractors equally lively.
-      // Pause the whole lane while the child points, selects or drags.
-      let arrival=0;
-      let pausedAt=0,pausedTotal=0;
+      // Waiting animals travel: every couple of seconds one hops to an empty place or two swap places.
+      // The whole lane holds still while the child points, selects, drags or a hint is showing.
+      let arrival=0, pausedAt=0, pausedTotal=0, nextTrip=0;
       ground.dataset.entering="true";
+      const waiting = () => walkers.filter(w => !w.classList.contains("snapped"));
+      function startTrip(w, slot, clock){
+        const to = slots[slot], dist = Math.abs(to - w._x);
+        w._slot = slot; if(dist < 2) return;
+        w._trip = {from:w._x, to, t0:clock, dur:500 + dist * 2.4, hops:Math.max(1, Math.round(dist / 150))};
+        w.classList.add("travelling"); w.style.zIndex = String(7 + Math.round(Math.random() * 3));
+        const img = w.querySelector("img"); if(img) img.style.scale = to < w._x ? "-1 1" : "";
+      }
+      function planTrip(clock){
+        const free = waiting().filter(w => !w._trip);
+        if(!free.length) return;
+        const used = new Set(waiting().map(w => w._slot));
+        const empty = slots.map((_, i) => i).filter(i => !used.has(i));
+        const w = free[Math.floor(Math.random() * free.length)];
+        if(empty.length && (Math.random() < .6 || free.length < 2)){ startTrip(w, empty[Math.floor(Math.random() * empty.length)], clock); return; }
+        const others = free.filter(o => o !== w);
+        if(!others.length) return;
+        const o = others[Math.floor(Math.random() * others.length)], a = w._slot;
+        startTrip(w, o._slot, clock); startTrip(o, a, clock);
+      }
       function moveAnimals(now){
         if(tok!==_mtgTok||!ground.isConnected||finished)return;
         const elapsed=now-arrival,entering=!reduced()&&elapsed<900+(walkers.length-1)*180;
         ground.dataset.entering=String(entering);
-        const paused=!!ground.querySelector(".dragging,.selected,.walker:hover,.walker:focus-visible");
+        const paused=ground.classList.contains("hinting")||!!ground.querySelector(".dragging,.selected,.walker:hover,.walker:focus-visible");
         if(paused&&!pausedAt)pausedAt=now;
         if(!paused&&pausedAt){pausedTotal+=now-pausedAt;pausedAt=0;}
-        walkers.forEach((w,k)=>{
-          if(w.classList.contains("snapped"))return;
-          const home=+w.dataset.home;
-          if(reduced()){w.style.left=home+"px";return;}
-          if(entering){
-            const t=Math.max(0,Math.min(1,(elapsed-k*180)/900)),ease=1-Math.pow(1-t,3);
-            w.style.left=(home+(1400-home)*(1-ease))+"px";
-          }else if(!paused){
-            const time=(now-arrival-pausedTotal)/1000;
-            w.style.left=(home+18*Math.sin(time*.65+k*1.4))+"px";
-          }
-        });
+        const clock=now-arrival-pausedTotal;
+        if(entering){
+          walkers.forEach((w,k)=>{const t=Math.max(0,Math.min(1,(elapsed-k*180)/900)),ease=1-Math.pow(1-t,3);w.style.left=(w._x+(1400-w._x)*(1-ease))+"px";});
+          nextTrip=clock+1400;
+        }else if(!paused&&!reduced()){
+          if(clock>=nextTrip){planTrip(clock);nextTrip=clock+1700+Math.random()*1300;}
+          waiting().forEach(w=>{
+            const tr=w._trip;if(!tr){w.style.left=w._x+"px";return;}
+            const u=Math.min(1,(clock-tr.t0)/tr.dur),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+            w._x=tr.from+(tr.to-tr.from)*e;w.style.left=w._x+"px";
+            w.style.translate="0 "+(-16*Math.abs(Math.sin(Math.PI*tr.hops*u)))+"px";
+            if(u>=1){w._x=tr.to;w._trip=null;w.style.translate="";w.classList.remove("travelling");const img=w.querySelector("img");if(img)img.style.scale="";}
+          });
+        }
         ground.classList.toggle("motion-paused",paused);
         requestAnimationFrame(moveAnimals);
       }
@@ -815,64 +845,66 @@ SlideModules.SPACE_PODS = { mount(host, slide){
         podEls.forEach(p => p.classList.remove("select-target"));
       }
       const needed = () => podEls.filter(p => !p.classList.contains("filled"));
-      function ghost(){
+      // the next animal, faint, floats to its pod and back: a hint, never the answer
+      function ghost(withHand){
         const target = needed()[0]; if(!target || finished) return;
         const n = R.seq[+target.dataset.i];
         const src = walkers.find(w => +w.dataset.n === n && !w.classList.contains("snapped"));
         if(!src) return;
         target.classList.add("cue");
-        if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        if(reduced()){
           src.classList.add('selected');
           setTimeout(()=>{src.classList.remove('selected');target.classList.remove('cue');},2200);
           return;
         }
+        ground.classList.add("hinting");
         const gh = astronaut(L.cast, n, "ghost");
         const sr = src.getBoundingClientRect(), tr = target.getBoundingClientRect(), rr = root.getBoundingClientRect();
         const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
         const sx = (sr.left - rr.left) / sc, sy = (sr.top - rr.top) / sc;
         const tx = (tr.left - rr.left + tr.width / 2) / sc - 65, ty = (tr.top - rr.top) / sc;
         gh.style.left = sx + "px"; gh.style.top = sy + "px";
-        const hand = mtgEl("img", "sp-ghost-hand"); hand.src = "assets/UI/nudge_hand_new.svg"; gh.appendChild(hand);
-        root.appendChild(gh);
-        gh.animate([{ left: sx + "px", top: sy + "px", opacity: 0 }, { opacity: .75, offset: .15 }, { left: tx + "px", top: (ty - 10) + "px", opacity: .75, offset: .85 }, { left: tx + "px", top: (ty - 10) + "px", opacity: 0 }],
-          { duration: 2200, easing: "ease-in-out" }).onfinish = ()=>{ gh.remove(); target.classList.remove("cue"); };
+        if(withHand){ const hand = mtgEl("img", "sp-ghost-hand"); hand.src = "assets/UI/nudge_hand_new.svg"; gh.appendChild(hand); }
+        root.appendChild(gh); mtgPulse(src, "hinted", 2800);
+        const at = (o, x, y, op) => ({ offset:o, left:x + "px", top:y + "px", opacity:op });
+        gh.animate([at(0, sx, sy, 0), at(.12, sx, sy, .62), at(.48, tx, ty - 10, .62), at(.6, tx, ty - 10, .62), at(.94, sx, sy, .5), at(1, sx, sy, 0)],
+          { duration: 2800, easing: "ease-in-out" }).onfinish = ()=>{ gh.remove(); target.classList.remove("cue"); ground.classList.remove("hinting"); };
       }
       function armIdle(){
         clearTimeout(idleT);
-        if(r !== 0 || guidedOnce || finished) return;
+        if(finished) return;
         idleT = setTimeout(()=>{
           if(tok !== _mtgTok || finished) return;
-          guidedOnce = true;            // inactivity repeat happens once (separate from wrong attempts)
-          ghost(); if(!busyVo) say(g.guide_vo).catch(()=>{});
+          if(!busyVo && !narrationBusy && !selected) ghost(false);
+          armIdle();
         }, g.inactivity_ms);
       }
       function gradeDrop(zone, tile){
-          if(busyVo||narrationBusy||finished||scene.inert)return;
+          if(busyVo||finished||scene.inert)return;
           if(zone.classList.contains("filled") || tile.classList.contains("snapped")) return;
           clearSelection();
           if(tok !== _mtgTok || finished) return;
           clearTimeout(idleT);
           const i = +zone.dataset.i, n = +tile.dataset.n;
           if(R.seq[i] === n){
-            tile.classList.add("snapped");
+            tile.classList.add("snapped"); tile._trip = null;
             tile.tabIndex = -1; tile.setAttribute("aria-disabled", "true");
             zone.tabIndex = -1; zone.setAttribute("aria-disabled", "true");
             zone.setAttribute("aria-label", String(n) + ", भरा हुआ यान");
             status.textContent = "सही! " + n;
-            mtgRight();
-            mtgSound('sfx_space_dock',.2);
+            mtgSound('sfx_space_dock',.18); setTimeout(()=> mtgSound('sfx_space_twinkle',.32), 90);
             nums[i] = seat(zone, L.cast, n);
-            mtgPulse(nums[i], "glow", 1200); mtgPulse(zone, "snap", 600);
-            busyVo = true;root.dataset.playable='false'; say(`vo_g_n_${n}`).then(()=>{ busyVo = false;root.dataset.playable=String(!finished); }).catch(()=>{});
+            mtgPulse(nums[i], "glow", 1200); mtgPulse(zone, "snap", 600); burst(zone, "sp-spark", 9, 120, 90, 800);
+            say(`vo_g_n_${n}`).catch(()=>{});            // the number, said once — the counting itself
             SwiftPAL.emit("space_drop_correct", { slide_id: slide.id, step: L.step, round: r + 1, n });
             if(!needed().length) complete(); else armIdle();
           } else {
+            wrongs++;
             status.textContent = "फिर कोशिश कीजिए।";
-            mtgWrong();
-            mtgSound('sfx_space_puff',.15);mtgPulse(tile,'returning',450);
-            mtgPulse(zone, "wiggle", 650); puff(zone);
+            mtgSound('sfx_space_sputter',.4); mtgPulse(tile,'returning',450);
+            mtgPulse(zone, "sputter", 950); burst(zone, "sp-puff", 12, 70, 46, 900);
             SwiftPAL.emit("space_drop_wrong", { slide_id: slide.id, step: L.step, round: r + 1, n, pod: i });
-            if(!wrongSaid){ wrongSaid = true; busyVo = true;root.dataset.playable='false'; say(L.wrong).then(()=>{ busyVo = false;root.dataset.playable='true'; }).catch(()=>{}); }
+            if(wrongs % g.ghost_after_wrong === 0) setTimeout(()=>{ if(tok === _mtgTok) ghost(false); }, 900);
             armIdle();
           }
       }
@@ -906,7 +938,7 @@ SlideModules.SPACE_PODS = { mount(host, slide){
           }
         };
         // The engine distinguishes taps from drags for mouse and touch, including preventDefault.
-        const gate=e=>{if(ground.dataset.entering==="true"||finished||scene.inert||busyVo||narrationBusy){e.preventDefault();e.stopImmediatePropagation();}};
+        const gate=e=>{if(ground.dataset.entering==="true"||finished||scene.inert||busyVo){e.preventDefault();e.stopImmediatePropagation();}};
         w.addEventListener("mousedown",gate,true);w.addEventListener("touchstart",gate,{capture:true,passive:false});
         makeDraggable(w, gradeDrop, {onTap:select, onPick:()=>{clearSelection();if(!busyVo&&!narrationBusy)animalSound(L.cast);}});
         w.onkeydown = keyActivate(select);
@@ -915,33 +947,33 @@ SlideModules.SPACE_PODS = { mount(host, slide){
       async function complete(){
         finished = true;root.dataset.playable='false'; clearTimeout(idleT);
         try{
-          await mtgWait(700, tok);
+          await mtgWait(300, tok);
           SwiftPAL.emit("space_round_done", { slide_id: slide.id, step: L.step, round: r + 1 });
-          const voDone = say(g.round_done_vo);
-          for(let i = 0; i < 5; i++){ mtgPulse(nums[i], "glow", 700); await mtgWait(260, tok); }
-          await voDone;
+          // a chime, a ripple of cheer along the row, then straight up — no closing line
+          mtgSound('sfx_space_chime',.34);
+          for(let i = 0; i < 5; i++){ mtgPulse(nums[i], "glow", 700); mtgPulse(podEls[i], "cheer", 650); await mtgWait(120, tok); }
+          await narrationQueue;
           scene.inert=true;
-          // The docks already exist along one world. Move its camera while each
-          // rocket lifts off, rather than replacing or sliding a whole screen.
           const hasNext=r<L.rounds.length-1;
           const cameraMs=reduced()?80:3800;
+          podEls.forEach(p=>p.classList.add('engine-on','rumble'));
+          mtgSound('sfx_space_ignite',.16);
+          await mtgWait(reduced()?40:520,tok);
           for(let i=0;i<podEls.length;i++){
-            const pod=podEls[i];pod.classList.add('engine-on');
-            mtgSound('sfx_space_ignite',.12);
-            await mtgWait(reduced()?40:160,tok);
-            pod.classList.add('fly');mtgSound('sfx_space_launch',.13);
+            const pod=podEls[i];pod.classList.remove('rumble');pod.classList.add('fly');burst(pod,"sp-puff",6,80,30,800);
+            if(i===0)mtgSound('sfx_space_launch',.2);
             if(i===0&&hasNext){
               root.dataset.travelling='true';travel++;universe.style.setProperty('--travel',travel);
               world.style.transform=`translateX(${-(r+1)*1333}px)`;
               mtgSound('sfx_space_travel',.18);
             }
-            await mtgWait(reduced()?40:280,tok);
+            await mtgWait(reduced()?40:110,tok);
           }
           walkers.filter(w => !w.classList.contains("snapped")).forEach(w => w.classList.add("leave"));
           mtgSound('sfx_space_flyby',.17);
-          // Camera started with the first launch; all later rockets stay in view
-          // long enough to leave the ground before the next dock takes focus.
-          await mtgWait(hasNext?Math.max(1100,cameraMs-2040):1100,tok);
+          // Camera started with the first launch; the rockets stay in view long enough to leave
+          // the ground before the next dock takes focus.
+          await mtgWait(hasNext?Math.max(1100,cameraMs-600):1300,tok);
           root.dataset.travelling='false';scene.classList.remove('active');scene.setAttribute('aria-hidden','true');
           resolve();
         } catch(e){ reject(e); }
@@ -953,10 +985,16 @@ SlideModules.SPACE_PODS = { mount(host, slide){
         if(r>0)mtgSound('sfx_space_ready',.14);
         mtgRun(async()=>{
         await mtgWait(300, tok);
-        mtgPulse(nums[0], "glow", 1600);     // the first number glows as it is mentioned
-        busyVo = true; await say(R.vo);
-        await mtgWait(reduced()?0:Math.max(0,arrival+900+(walkers.length-1)*180-performance.now()),tok);busyVo=false;
-        if(r === 0){ ghost(); busyVo = true; await say(g.guide_vo); busyVo = false; }
+        const settle=()=>mtgWait(reduced()?0:Math.max(0,arrival+900+(walkers.length-1)*180-performance.now()),tok);
+        if(!introDone && R.vo){
+          // once per game: who is already seated, then one demonstration with one short line
+          introDone = true; busyVo = true;
+          R.prefilled.forEach((i, k)=> setTimeout(()=>{ mtgPulse(podEls[i], "cheer", 700); mtgPulse(nums[i], "glow", 1200); }, 500 + k * 450));
+          await say(R.vo);
+          await settle();
+          ghost(true); await say(g.guide_vo);
+        } else await settle();
+        busyVo = false;
         root.dataset.playable='true';
         armIdle();
         });
@@ -977,23 +1015,23 @@ SlideModules.SPACE_PODS = { mount(host, slide){
     done.add(i);
     menu();
     mtgRun(async()=>{
-      if(done.size < g.levels.length){ await say(L.done); return; }
+      if(done.size < g.levels.length){ await say(L.done); armMenuIdle(); return; }
       await say(g.all_done_vo);
       await mtgWait(600, tok);
       root.remove();
-      universe.remove();mtgStopFoley();
+      universe.remove();mtgStopFoley();mtgSpaceMusic.stop();
       $("stage").classList.remove("mtg-game"); document.body.classList.remove("mtg-game");
       completeSlide(true);
     });
   }
 
   menu();
-  mtgRun(async()=>{ await mtgWait(400, tok);if(!scene.querySelector('.sp-menu'))return;await say(g.menu_vo); });
+  mtgRun(async()=>{ await mtgWait(400, tok);if(!scene.querySelector('.sp-menu'))return;await say(g.title_vo);armMenuIdle(); });
 }};
 /* leaving the game by any other route (dev jump) must not strand the full-screen layer */
 (function(){ const _m = mountSlide; window.mountSlide = mountSlide = function(i){
   _mtgTok++;
   document.querySelectorAll('.sp-universe').forEach(e=>e.remove());
-  if(CARD.slides[i] && CARD.slides[i].type !== "SPACE_PODS"){ document.querySelectorAll(".sp-root, .sf-hint-ov").forEach(e => e.remove()); $("stage").classList.remove("mtg-game"); document.body.classList.remove("mtg-game"); }
+  if(CARD.slides[i] && CARD.slides[i].type !== "SPACE_PODS"){ document.querySelectorAll(".sp-root, .sf-hint-ov").forEach(e => e.remove()); $("stage").classList.remove("mtg-game"); document.body.classList.remove("mtg-game"); mtgSpaceMusic.stop(); }
   return _m(i);
 }; })();
