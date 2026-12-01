@@ -20,8 +20,8 @@
     pond.style.backgroundImage='url("'+mtgImg("sc_pond_v4")+'")';
     const W=card.clientWidth,H=card.clientHeight,feet=Math.round(H*.63);
     const leaf=(x,w=100)=>{
-      const im=mtgEl("img","fc-leaf");im.src="assets/Images/prop_lotus.svg";im.alt="";
-      im.style.cssText="left:"+x+"px;top:"+(feet-14)+"px;width:"+w+"px";pond.appendChild(im);
+      const im=mtgEl("img","fc-leaf");im.src=mtgImg("prop_lily");im.alt="";const h=w*.46;
+      im.style.cssText="left:"+x+"px;top:"+(feet-h*.42)+"px;width:"+w+"px;height:"+h+"px;object-fit:fill";pond.appendChild(im);
     };
     const positions=[W*.16,W*.34,W*.5,W*.66,W*.84];
     leaf(positions[0],190);leaf(positions[4],190);positions.slice(1,4).forEach(x=>leaf(x,96));

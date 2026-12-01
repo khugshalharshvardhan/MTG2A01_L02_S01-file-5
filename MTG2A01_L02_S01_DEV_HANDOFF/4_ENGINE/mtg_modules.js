@@ -82,6 +82,17 @@ function mtgMoveArc(g,x1,x2,y,lift){
   const t=g.querySelector("text"),rt=replacement.querySelector("text");if(t&&rt){t.setAttribute("x",rt.getAttribute("x"));t.setAttribute("y",rt.getAttribute("y"));}
   replacement.remove();
 }
+/* टप्पू's mid-air frame (legs stretched wide, from 1_SPEC/make_leap_pose.py): same head and body scale as the
+   sitting sprite, centred on it, extending below it. Loaded once; a hop before it loads simply skips it. */
+const MTG_LEAP_CANVAS = 1760 / 1024;   // leap canvas width ÷ sitting canvas width (printed by make_leap_pose.py)
+const _mtgLeap = new Image(); _mtgLeap.src = "assets/Images/lesson_frog_leap.webp";
+function mtgLeapTwin(el){
+  if(!/lesson_frog\.webp/.test(el.currentSrc || el.src) || !_mtgLeap.naturalWidth || !el.naturalWidth) return null;
+  const w = el.offsetWidth * MTG_LEAP_CANVAS, h = w * _mtgLeap.naturalHeight / _mtgLeap.naturalWidth;
+  const t = mtgEl("img", "mtg-leap " + (el.matches(".br-frog") ? "br-frog" : "jp-frog")); t.src = _mtgLeap.src; t.alt = ""; t.setAttribute("aria-hidden", "true");
+  t.style.cssText = "left:" + el.style.left + ";top:" + el.offsetTop + "px;width:" + w + "px;height:" + h + "px;opacity:0;object-fit:fill;animation:none";
+  el.parentNode.appendChild(t); return t;
+}
 /* Feet-anchored hop: frog anticipation, flight and soft landing share one clock. */
 function mtgHop(el, x1, x2, lift, ms, cues={}){
   const frog=el.matches(".br-frog,.jp-frog");
@@ -101,6 +112,7 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
   return new Promise(resolve=>{
     const start=performance.now(),direction=Math.sign(x2-x1)||1;
     let shadow=null,tookOff=false,landed=false;
+    const leap=frog?mtgLeapTwin(el):null;
     if(frog){
       shadow=mtgEl("span","mtg-hop-shadow");shadow.setAttribute("aria-hidden","true");
       shadow.style.cssText="left:"+x1+"px;top:"+(el.offsetTop+el.offsetHeight-4)+"px;width:"+(el.offsetWidth*.66)+"px";
@@ -109,6 +121,7 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
     el.classList.add("hopping");
     function finish(){
       if(shadow)shadow.remove();
+      if(leap){leap.remove();el.style.opacity="";}
       el.style.transform=restTransform;
       el.classList.remove("hopping");delete el.dataset.hopPhase;
       resolve();
@@ -125,7 +138,7 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
           const u=(t-.12)/.72,stretch=Math.sin(Math.PI*u),push=Math.exp(-18*u);
           x=x1+(x2-x1)*u;height=4*u*(1-u);y=-lift*height;
           sx=1+.08*push-.04*stretch;sy=1-.1*push+.07*stretch;
-          tilt=direction*5*Math.sin(2*Math.PI*u);el.dataset.hopPhase="air";
+          tilt=leap?-direction*12*Math.cos(Math.PI*u):direction*5*Math.sin(2*Math.PI*u);el.dataset.hopPhase="air";
           if(!tookOff){tookOff=true;voice();if(cues.onTakeoff)cues.onTakeoff();}
         }else{
           x=x2;const p=Math.sin(Math.PI*(t-.84)/.16);
@@ -139,6 +152,12 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
       }
       el.style.left=x+"px";
       el.style.transform="translate(-50%,"+y+"px) rotate("+tilt+"deg) scale("+(sx*facing)+","+sy+")";
+      if(leap){
+        const air=el.dataset.hopPhase==="air";
+        leap.style.opacity=air?"1":"0";el.style.opacity=air?"0":"";
+        leap.style.left=x+"px";leap.style.transformOrigin="50% "+(el.offsetHeight*.9)+"px";
+        leap.style.transform="translate(-50%,"+y+"px) rotate("+tilt+"deg) scale("+facing+",1)";
+      }
       if(shadow){
         shadow.style.left=x+"px";shadow.style.opacity=String(.22-.13*height);
         shadow.style.transform="translateX(-50%) scale("+(1-.35*height)+")";
@@ -148,26 +167,27 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
     frame(start);
   });
 }
-function mtgPondRipple(parent,x,y){
+function mtgPondRipple(parent,x,y,big){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||!parent.isConnected)return;
   const ripple=mtgEl("div","br-splash");ripple.setAttribute("aria-hidden","true");
   ripple.style.left=x+"px";ripple.style.top=y+"px";
   ripple.appendChild(mtgEl("i","br-ripple"));
   ripple.appendChild(mtgEl("i","br-ripple br-ripple-late"));
-  [-16,0,16].forEach((dx,i)=>{
+  if(big){ripple.classList.add("big");ripple.appendChild(mtgEl("i","br-ripple br-ripple-wide"));}
+  (big?[-34,-20,-8,8,20,34]:[-16,0,16]).forEach((dx,i,all)=>{
     const drop=mtgEl("i","br-droplet");
-    drop.style.setProperty("--dx",dx+"px");drop.style.setProperty("--dy",(-14-(i===1?7:0))+"px");
+    drop.style.setProperty("--dx",dx+"px");drop.style.setProperty("--dy",(big?-22-12*Math.cos(dx/34*1.4):-14-(i===1?7:0))+"px");
     ripple.appendChild(drop);
   });
-  parent.appendChild(ripple);setTimeout(()=>ripple.remove(),680);
+  parent.appendChild(ripple);setTimeout(()=>ripple.remove(),big?1100:680);
 }
-function mtgLeafBob(leaf){
+function mtgLeafBob(leaf,amount=1){
   if(!leaf||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const art=leaf.querySelector("img");
   if(art&&art.animate)art.animate([
     {transform:"translateY(0) rotate(0deg)"},
-    {transform:"translateY(3px) rotate(3deg)",offset:.3},
-    {transform:"translateY(0) rotate(-2deg)",offset:.7},
+    {transform:"translateY("+(4*amount)+"px) rotate("+(3*amount)+"deg)",offset:.3},
+    {transform:"translateY("+(-1*amount)+"px) rotate("+(-2*amount)+"deg)",offset:.7},
     {transform:"translateY(0) rotate(0deg)"}
   ],{duration:430,easing:"ease-out"});
 }
@@ -189,26 +209,32 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
   /* the scene bleeds to the frame's inner edges: measure the frame rather than assume its width */
   const _bleedL = card ? Math.max(0, host.offsetLeft - card.clientLeft) : 30;
   const VIEW_W = (card && card.clientWidth) ? card.clientWidth : 1113;
-  const VIEW_H = 400, FEET_Y = 286;
-  const span = d.hi - d.lo, START_SPACE = 96, END_SPACE = 130;
-  const U = d.camera ? 108 : (VIEW_W - START_SPACE - END_SPACE) / span;
+  /* the pond fills the frame's whole inner box: from the top of the slide host to the frame's inner bottom */
+  const _sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
+  const VIEW_H = card ? Math.max(400, Math.round(card.clientHeight - ((host.getBoundingClientRect().top - card.getBoundingClientRect().top) / _sc - card.clientTop))) : 400;
+  // the pond picture is anchored to the bottom at 125% height (mtg_styles.css), so its bank sits at 40%:
+  // the pads ride the water just below it, clear of Swifty and the → button in the frame's bottom corners
+  const HORIZON = VIEW_H * .4, FEET_Y = Math.round(HORIZON + 70);
+  const span = d.hi - d.lo, START_SPACE = 84, END_SPACE = 118;
+  const U = d.camera ? 118 : (VIEW_W - START_SPACE - END_SPACE) / span;
   const WORLD_W = d.camera ? START_SPACE + span * U + END_SPACE : VIEW_W;
   const X = n => START_SPACE + (n - d.lo) * U;
-  const PW = Math.min(U * .94, 104), PH = PW * .4;                  // one pad size for every number
-  const FW = Math.max(100, Math.min(120, U * 1.1)), FH = FW * 813 / 1024;   // never much wider than one step
-  const SIDE = FW * .36;                                             // half the shared last pad each
+  const PW = Math.min(U * .97, 116), PH = PW * .46;                 // one pad size for every number (the lily seen at an angle)
+  const FW = PW * .93, FH = FW * 813 / 1024;                         // toes to toes, टप्पू fits on one leaf (the sprite is 95% frog)
+  const SIDE = FW * .47;                                             // the two frogs share the last pad, side by side
   const NUM_Y = FEET_Y + PH / 2 + 12;
-  const LOTUS = "assets/Images/prop_lotus.svg";
+  const LILY = mtgImg("prop_lily");
   const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const wrap = mtgEl("div", "br-wrap");
   const view = mtgEl("div", "br-view"); view.style.height = VIEW_H + "px"; view.style.width = VIEW_W + "px";
+  const water = mtgEl("div", "br-water-fx"); water.style.top = Math.round(HORIZON + 6) + "px"; view.appendChild(water);   // the river keeps flowing
   const world = mtgEl("div", "br-world"); world.style.setProperty("--unit", U + "px"); world.style.width = WORLD_W + "px"; world.style.height = VIEW_H + "px";
   const stones = {}, nums = {};
   for(let n = d.lo; n <= d.hi; n++){
     const s = mtgEl("div", "br-rock" + (n % d.step === 0 ? " key" : ""));
     s.style.cssText = "left:"+X(n)+"px;top:"+(FEET_Y - PH * .5)+"px;width:"+PW+"px;height:"+PH+"px";
-    const im = mtgEl("img"); im.src = LOTUS; im.alt = ""; s.appendChild(im);
+    const im = mtgEl("img"); im.src = LILY; im.alt = ""; s.appendChild(im);
     world.appendChild(s); stones[n] = s;
     const lb = mtgEl("div", "br-num", String(n));
     lb.style.left = X(n) + "px"; lb.style.top = NUM_Y + "px";
@@ -218,7 +244,9 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
   svg.setAttribute("width", WORLD_W); svg.setAttribute("height", VIEW_H); world.appendChild(svg);
   const dot = mtgEl("div", "br-dot"); dot.style.top = (FEET_Y - 3) + "px"; world.appendChild(dot);
   const friend = mtgEl("img", "br-friend"); friend.src = mtgImg(d.friend || "lesson_friend_gold"); friend.alt = "टप्पू का दोस्त";
-  friend.style.cssText = "left:"+X(d.hi)+"px;top:"+(FEET_Y - FH * 1.05)+"px;width:"+FW+"px;height:"+(FH * 1.05)+"px;object-fit:contain;object-position:50% 100%";
+  // the friends' sprites carry different margins (teal's frog is 75% of its canvas): match टप्पू's visible size
+  const FK = ({lesson_friend_teal: 1.22})[d.friend] || 1;
+  friend.style.cssText = "left:"+X(d.hi)+"px;top:"+(FEET_Y - FH * 1.05 * FK)+"px;width:"+(FW * FK)+"px;height:"+(FH * 1.05 * FK)+"px;object-fit:contain;object-position:50% 100%";
   world.appendChild(friend);
   const frog = mtgEl("img", "br-frog"); frog.src = mtgImg("lesson_frog"); frog.alt = "टप्पू";
   frog.style.cssText = "width:"+FW+"px;height:"+FH+"px;object-fit:contain;top:"+(FEET_Y - FH)+"px";
@@ -280,21 +308,45 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
   // the spoken count: each number pops out and back as its word starts
   const pop = n => { mtgPulse(nums[n], "pop", 720); mtgPulse(stones[n], "glow", 650); if(recap) recapOn(n); };
   const clearLit = () => Object.values(stones).forEach(s => s.classList.remove("lit"));
-  function makeRoom(){ friend.classList.add("scoot"); friend.style.left = (X(d.hi) + SIDE) + "px"; mtgPulse(friend, "bounce", 900); }
+  // together at last: both frogs jump for joy three times, side by side on the one leaf
+  let met = false;
+  async function joy(){
+    met = true;
+    if(reduceMotion()) return;
+    for(let k = 0; k < 3; k++){
+      frog.classList.add("joy"); friend.classList.add("joy");
+      mtgSound("sfx_frog_hop", .18); if(k === 0) mtgSound("sfx_frog_croak", .16);
+      await mtgWait(260, tok);
+      mtgPondRipple(world, X(d.hi), FEET_Y + 5); mtgLeafBob(stones[d.hi], .6);
+      await mtgWait(260, tok);
+      frog.classList.remove("joy"); friend.classList.remove("joy"); void frog.offsetWidth;
+    }
+  }
+  function makeRoom(){
+    // the last leaf opens out wide (not tall, so its number stays clear below) to hold both frogs side by side
+    const home = stones[d.hi], w = 2 * (SIDE + FW * .45), h = PH * 1.25;
+    home.classList.add("home"); home.style.width = w + "px"; home.style.height = h + "px"; home.style.top = (FEET_Y - h * .5) + "px";
+    nums[d.hi].classList.add("home");
+    friend.classList.add("scoot"); friend.style.left = (X(d.hi) + SIDE) + "px";
+  }
   async function jump(a, b){
     clearLit(); dot.classList.remove("show");
     if(d.camera) await rangeCamera(a, b, 420);
     const meet = b === d.hi, to = meet ? X(b) - SIDE : X(b);
-    const lift = Math.max(12, Math.min(62, FEET_Y - FH - 22));
+    // a longer jump arcs higher (a quarter of its length), never so high that टप्पू reaches the heading
+    const lift = Math.max(52, Math.min((X(b) - X(a)) * .3, FEET_Y - FH - 78));
     mark(a); // Keep the starting endpoint visible alongside every completed landing.
     view.dataset.jumpActive = "true";
     mtgArc(svg, X(a), X(b), FEET_Y - 4, lift, null, {duration:950, start:.12, end:.84});
     await mtgHop(frog, X(a), to, lift, 950, {
-      onTakeoff:()=>{ mtgLeafBob(stones[a]); mtgPondRipple(world, X(a), FEET_Y + 5); if(meet) makeRoom(); },
-      onLand:()=>{ mtgLeafBob(stones[b]); mtgPondRipple(world, X(b), FEET_Y + 5); }
+      onTakeoff:()=>{ mtgLeafBob(stones[a]); mtgPondRipple(world, X(a), FEET_Y + 5); mtgPulse(water, "stir", 700); if(meet) makeRoom(); },
+      onLand:()=>{ mtgLeafBob(stones[b]); mtgPondRipple(world, X(b), FEET_Y + 5, true); mtgPulse(water, "surge", 900);
+        [1, 2].forEach(k => [b - k, b + k].forEach(n => { if(stones[n]) setTimeout(()=> mtgLeafBob(stones[n], 1 / (k + 1)), k * 130); }));   // the landing wave rocks the neighbours
+      }
     });
     view.dataset.jumpActive = "false";
     at = b; view.dataset.landedAt = String(at); mark(b); glow(b);
+    if(meet) await joy();
   }
   async function spanLight(a, b){ for(let n = a + 1; n <= b; n++){ stones[n].classList.add("lit"); await mtgWait(85, tok); } }
   async function runClip(c){
@@ -305,7 +357,7 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
     if(c.glow != null) glow(c.glow);
     if(c.dot != null){ dot.style.left = X(c.dot) + "px"; dot.classList.add("show"); stones[c.dot].classList.add("lit"); }
     if(c.mark != null) pop(c.mark);
-    if(c.happy){ mtgPulse(frog, "bounce", 900); mtgPulse(friend, "bounce", 900); }
+    if(c.happy && !met){ mtgPulse(frog, "bounce", 900); mtgPulse(friend, "bounce", 900); }
     const voDone = mtgSay(c.vo, tok);
     if(c.jump){ await mtgWait(250, tok); if(c.span) await spanLight(c.jump[0], c.span[1]); await jump(c.jump[0], c.jump[1]); }
     await voDone;
@@ -454,7 +506,7 @@ SlideModules.JUMP_PICK = { mount(host, slide){
   const nl = mtgNumberLine({ lo: d.lo, hi: d.hi, width: 1000, height: 200, baseY: 140,
     every: span > 30 ? 5 : 1, bigEvery: span > 30 ? 10 : (d.step >= 5 ? 5 : 2), cls: "jp-nl" });
   board.appendChild(nl.root);
-  const jumpLift=34;
+  const jumpLift=46;
   d.prior.forEach(n=>nl.hold(n));
   for(let i=0;i+1<d.prior.length;i++){
     mtgArc(nl.svg,nl.X(d.prior[i]),nl.X(d.prior[i+1]),136,jumpLift);nl.hold(d.prior[i+1]);
@@ -512,6 +564,10 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   const d = slide.data, tok = mtgToken();
   state.ownsAudio = true;
   host.classList.add("mtg-sequence-center");
+  if(slide.id==="G4"){
+    const edges=mtgEl("img","sf-meadow-edges");edges.src="assets/Images/prop_meadow_edges.svg";
+    edges.alt="";edges.setAttribute("aria-hidden","true");edges.draggable=false;host.appendChild(edges);
+  }
   const stage = mtgEl("div", "sf-stage");
   const strip = mtgEl("div", "sf-strip");
   const boxes = d.seq.map((n, i)=>{

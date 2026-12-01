@@ -239,3 +239,23 @@ Baseline: the build as left on 2026-11-19 (lotus pads, lesson art, spaceport gam
 ⚑ **VO:** Gemini TTS returned HTTP 402 (prepaid credits exhausted), so no new line could be generated. `vo_g_title` and `vo_g_choose` are cut from the recorded menu clip at its sentence pauses (2.5 s and 5.8 s), same voice. The SME's suggested wording «दो-दो, पाँच-पाँच या दस-दस की गिनती का कार्ड चुनिए।» can replace `vo_g_choose` once credits are topped up or a human records it (change the text in `game()` and drop a WAV in `1_SPEC/vo_src_wav/`).
 
 Not changed: the guided pages (G1–G7) keep the engine's 7 s idle re-read of the question, which is a house rule there, not part of this feedback. Walk: **93 pass · 0 FAIL**, 0 console errors.
+
+---
+
+# ROUND 7: lily pads, leap, moving water, full pond (user, 2026-12-01)
+
+| # | ask | what changed | status |
+|---|---|---|---|
+| R7-1 | use the new lily pad image for every leaf | `lily pad.png` moved from `3_BUILD/assets/Images/` to `1_SPEC/art_user_src/`, cropped to `art_keyed/prop_lily.png`; it replaces the drawn lotus on all three teaching screens and on the cover (shown at an angle, 0.46 height) | ✅ |
+| R7-2 | the frog should spread his legs when he jumps | only a sitting pose exists, so `1_SPEC/make_leap_pose.py` derives a legs-out frame (everything below the hips stretched down and fanned wide; head and body untouched). During the airborne part of each hop टप्पू shows that frame, nose up on the rise and down on the fall; take-off and landing keep the squash. Applies wherever टप्पू hops (teaching screens, G1); G2/G3 use other frogs and keep their hop | ✅ |
+| R7-3 | the river looks static | soft glints drift across the water all the time; a take-off stirs it, a landing makes it surge with a bigger splash (wide ring, droplet crown) and the neighbouring pads rock in a spreading wave | ✅ |
+| R7-4 | the pond should fill the whole inner box | the reserved strip under the pond is gone; the pond runs to the frame's inner edges on all sides, with Swifty and → on the water. The picture is anchored to the bottom so the bank sits higher and the pad row stays clear of Swifty and the button | ✅ |
+| R7-5 | at the meeting the frogs look like they're on two leaves | the last leaf opens out (×1.8) as the friend steps aside, drawn over its neighbour, and the frogs stand closer together on it, on all three teaching screens | ✅ |
+| R7-6 | more white around the numbers | the number boxes get more padding (5 × 10 px), a minimum width and rounder corners, scaled with the camera so they stay the same on screen | ✅ |
+
+Walk: **93 pass · 0 FAIL**.
+- **R7-7:** टप्पू's legs no longer hang off his leaf: the leaves are wider (97% of a step) and टप्पू is sized to 93% of a leaf, toes inside (his sprite is 95% frog). Camera screens use a 118 px step so the leaves and frogs stay as large as the spacing allows.
+- **R7-8:** the meeting is clean: the last leaf opens out wide but only a little taller, so its number stays fully visible below it (and is drawn in front of the leaf). The two frogs now stand side by side on it rather than overlapping, and the friend's extra bounce while stepping aside is gone. The teal friend (T2) is scaled up 1.22 to match टप्पू, since its picture has more empty margin.
+- **R7-9:** when they meet, both frogs jump for joy together three times on the shared leaf (splash and leaf bob on each landing). Measured: 3 jump animations each. The later "happy" bounce is skipped so they don't jump again.
+Walk: 93 pass · 0 FAIL.
+- **R7-10:** higher jumps. The teaching-screen jump height was capped at 62 px whatever the distance, so the 5- and 10-step jumps looked flat. It now grows with the jump (30% of its length, at least 52 px), up to the sky's limit so टप्पू never reaches the heading: about 64 px for a 2-step jump on T1, about 126 px for the 5- and 10-step jumps on T2/T3. The arrow follows the same arc. G1–G3 arcs and hop raised from 34 to 46 px.
