@@ -29,10 +29,12 @@ const mtgRight = (reference=false)=> mtgFx(reference ? "sfx_ref_correct" : "sfx_
 const mtgWrong = (reference=false)=> mtgFx(reference ? "sfx_ref_wrong" : "sfx_fb_incorrect", ()=>{ if(typeof sfxWrongSoft === "function") sfxWrongSoft(); });
 const mtgFoley = new Set();
 function mtgStopFoley(){ mtgFoley.forEach(a=>{a.pause();a.removeAttribute("src");});mtgFoley.clear(); }
-function mtgSound(id,volume=.2){
+function mtgSound(id,volume=.2,rate=1){
   if(document.hidden)return;
   const a=new Audio((typeof _av==="function"?_av: String)("assets/Audio/"+id+".ogg"));
-  a.volume=volume;mtgFoley.add(a);
+  a.volume=Math.min(1,volume);mtgFoley.add(a);
+  if(rate!==1){a.preservesPitch=false;a.playbackRate=rate;}
+  if(window.__lessonBgm&&window.__lessonBgm.track)window.__lessonBgm.track(a);   // the music dips under every sound effect
   const clear=()=>mtgFoley.delete(a);a.onended=clear;a.onerror=clear;
   a.play().catch(clear);
 }
@@ -100,12 +102,12 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
   const tok=_mtgTok;
   const facing=el.dataset.faceFlip==='true'?-1:1,restTransform='translate(-50%,0) scaleX('+facing+')';
   const voice=()=>{
-    mtgSound(frog?"sfx_frog_hop":"sfx_animal_hop",.20);
-    if(frog)mtgSound("sfx_frog_croak",.16);
+    mtgSound(frog?"sfx_frog_hop":"sfx_animal_hop",.7);
+    if(frog)mtgSound("sfx_frog_croak",.45);
   };
   lift=Math.max(0,Math.min(lift,el.offsetTop-(el.matches(".jp-frog")?10:frog?22:12)));
   if(reduced){
-    voice();if(el.matches(".br-frog"))mtgSound("sfx_water_splash",.35);
+    voice();if(el.matches(".br-frog"))mtgSound("sfx_water_splash",.85);
     el.style.left=x2+"px";el.style.transform=restTransform;
     return Promise.resolve();
   }
@@ -144,7 +146,7 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
         }else{
           x=x2;const p=Math.sin(Math.PI*(t-.84)/.16);
           sx=1+.10*p;sy=1-.12*p;el.dataset.hopPhase="land";
-          if(!landed){landed=true;if(el.matches(".br-frog"))mtgSound("sfx_water_splash",.35);if(cues.onLand)cues.onLand();}
+          if(!landed){landed=true;if(el.matches(".br-frog"))mtgSound("sfx_water_splash",.85);if(cues.onLand)cues.onLand();}
         }
       }else{
         if(!tookOff){tookOff=true;voice();}
@@ -189,11 +191,11 @@ function mtgBunnyHop(el,x1,x2,ms=820){
       let x=x1,y=0,sx=1,sy=1,tilt=0,h=0;
       if(t<.16){const p=Math.sin(t/.16*Math.PI/2);sx=1+.07*p;sy=1-.12*p;}
       else if(t<.8){
-        const u=(t-.16)/.64,e=u*u*(3-2*u);if(!off){off=true;mtgSound("sfx_animal_hop",.16);}
+        const u=(t-.16)/.64,e=u*u*(3-2*u);if(!off){off=true;mtgSound("sfx_animal_hop",.65);}
         x=x1+(x2-x1)*e;h=4*u*(1-u);y=-lift*h;
         sy=1+.09*Math.sin(Math.PI*u);sx=1-.05*Math.sin(Math.PI*u);tilt=dir*(-6+12*u);
       }else{
-        x=x2;const p=(t-.8)/.2;if(!down){down=true;mtgSound("sfx_animal_hop",.07);}
+        x=x2;const p=(t-.8)/.2;if(!down){down=true;mtgSound("sfx_animal_hop",.35);}
         const s=Math.sin(Math.PI*p)*(1-p*.4);sx=1+.08*s;sy=1-.1*s;y=-3*Math.max(0,Math.sin(Math.PI*2*p))*(p>.5?1:0);
       }
       el.style.left=x+"px";el.style.transform="translate(-50%,"+y+"px) rotate("+tilt+"deg) scale("+sx+","+sy+")";
@@ -280,7 +282,7 @@ function mtgRabbitEat(stage, animal){
   }
   async function bite(b){                                                   // lean in, crunch, chew three times
     carrot.style.transition="transform .15s ease-out";carrot.style.transform=lean();await mtgWait(160,tok);
-    b.setAttribute("opacity","1");muzzle.style.opacity="1";mtgSound("sfx_munch",.42);crumbs();
+    b.setAttribute("opacity","1");muzzle.style.opacity="1";mtgSound("sfx_munch",.7);crumbs();
     carrot.style.transition="transform .3s ease-out";carrot.style.transform=TIP;
     await chew(3);muzzle.style.opacity="0";await mtgWait(110,tok);
   }
@@ -299,7 +301,7 @@ function mtgRabbitEat(stage, animal){
     leafCut.setAttribute("opacity","1");fallingLeaves.setAttribute("opacity","1");
     if(!reduced())fallingLeaves.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:"translate(30px,170px) rotate(50deg)",opacity:0}],{duration:800,easing:"cubic-bezier(.5,0,.8,.5)",fill:"forwards"});
     else fallingLeaves.remove();
-    muzzle.style.opacity="1";mtgSound("sfx_munch",.36);await chew(2);muzzle.style.opacity="0";await mtgWait(110,tok);
+    muzzle.style.opacity="1";mtgSound("sfx_munch",.6);await chew(2);muzzle.style.opacity="0";await mtgWait(110,tok);
     // then round bites from the carrot's wide top, like the squirrel's acorn: most of the carrot stays in the paws
     for(const b of biteEls) await bite(b);
     // the nibbled carrot settles back in the paws; a gulp; hearts; a happy hop
@@ -322,6 +324,7 @@ function mtgCrawl(el,x1,x2){
   el.classList.remove("idle");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||!dist){el.style.left=x2+"px";el.style.transform="translate(-50%,0)";el.classList.add("idle");return Promise.resolve();}
   const dir=Math.sign(x2-x1),start=performance.now();
+  for(let k=0;k<pulses;k+=3)setTimeout(()=>{if(tok===_mtgTok)mtgSound("sfx_wriggle",.6);},k*360);   // a squelch every three inches
   return new Promise(resolve=>{
     function frame(now){
       if(tok!==_mtgTok||!el.isConnected){resolve();return;}
@@ -335,6 +338,53 @@ function mtgCrawl(el,x1,x2){
     }
     requestAnimationFrame(frame);
   });
+}
+/* G4 / G7 endings (SME, 2026-12-02). A big leaf waits just past the number strip. The grasshopper flies onto it and
+   lands with a bounce that rocks the leaf; the earthworm crawls to it and takes a big bite out of it. */
+const MTG_LEAF_SVG = `<svg viewBox="0 0 220 150"><defs><linearGradient id="bgLeaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9be36b"/><stop offset="1" stop-color="#3f9a45"/></linearGradient></defs>
+  <path d="M14 112C30 40 110 8 206 18C196 92 132 140 40 136C30 135 20 126 14 112Z" fill="url(#bgLeaf)" stroke="#2f7a36" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M30 124C90 96 150 58 196 26M72 100L64 66M108 80L104 44M144 60L144 30M90 92L124 104M128 70L160 80" fill="none" stroke="#d9f7b0" stroke-width="4" stroke-linecap="round" opacity=".75"/></svg>`;
+function mtgBigLeaf(stage, strip){
+  const leaf = mtgEl("div", "sf-bigleaf"); leaf.setAttribute("aria-hidden", "true");
+  leaf.innerHTML = `<div class="sf-bigleaf-art">${MTG_LEAF_SVG}</div>`;
+  leaf.style.left = (strip.offsetLeft + strip.offsetWidth + 104) + "px";
+  stage.appendChild(leaf); return leaf;
+}
+async function mtgLandOnLeaf(el, leaf, tok){
+  const x1 = parseFloat(el.style.left) || 0, x2 = leaf.offsetLeft;   // the leaf is centred on its left (translate -50%)
+  const lift = el.offsetTop - (leaf.offsetTop + leaf.offsetHeight * .55 - el.offsetHeight);   // feet on the leaf's middle
+  leaf.classList.add("show"); await mtgWait(450, tok);
+  el.style.transition = "top .9s cubic-bezier(.3,0,.3,1)"; el.style.top = (el.offsetTop - lift) + "px";
+  await mtgGrasshopperFlight(el, x1, x2, 1000);
+  el.style.transition = "";
+  mtgSound("sfx_animal_hop", .7); mtgPulse(leaf, "landed", 700);
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    await el.animate([{transform:"translate(-50%,0) scale(1,1)"},{transform:"translate(-50%,3px) scale(1.12,.86)",offset:.2},{transform:"translate(-50%,-26px) scale(.94,1.08)",offset:.55},{transform:"translate(-50%,0) scale(1.06,.94)",offset:.85},{transform:"translate(-50%,0) scale(1,1)"}],{duration:760,easing:"ease-out"}).finished.catch(()=>{});
+  mtgAlive(tok); await mtgWait(600, tok);
+}
+async function mtgWormBite(el, leaf, tok){
+  leaf.classList.add("show"); await mtgWait(450, tok);
+  const x1 = parseFloat(el.style.left) || 0, x2 = leaf.offsetLeft - leaf.offsetWidth * .5 - el.offsetWidth * .2;   // head at the leaf's edge (the leaf is centred on its left)
+  await mtgCrawl(el, x1, x2); mtgAlive(tok);
+  el.classList.remove("idle");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // rear back, lunge in, CHOMP — a big bite leaves the leaf, crumbs fly — then chew, chew, chew
+  if(!reduced) await el.animate([{transform:"translate(-50%,0) rotate(0) scale(1)"},{transform:"translate(-50%,-6px) rotate(-6deg) scale(.96,1.04)",offset:.45},{transform:"translate(-50%,2px) rotate(4deg) scale(1.08,.94)"}],{duration:420,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"}).finished.catch(()=>{});
+  mtgAlive(tok);
+  leaf.classList.add("bitten"); mtgSound("sfx_munch", .75);
+  for(let i = 0; i < 6; i++){
+    const c = mtgEl("i", "sf-leafbit"); c.style.left = "8%"; c.style.top = (30 + i * 6) + "%"; leaf.appendChild(c);
+    const dx = -20 - Math.random() * 30, dy = 30 + Math.random() * 40;
+    c.animate([{transform:"translate(0,0) rotate(0)", opacity:1}, {transform:`translate(${dx}px,${dy}px) rotate(${dx * 6}deg)`, opacity:0}], {duration:700, easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish = () => c.remove();
+  }
+  if(!reduced){
+    const frames = []; for(let i = 0; i <= 8; i++) frames.push({transform: i % 2 ? "translate(-50%,1px) rotate(4deg) scale(1.06,.95)" : "translate(-50%,0) rotate(4deg) scale(1,1)"});
+    await el.animate(frames, {duration:1300, easing:"ease-in-out"}).finished.catch(()=>{});
+    mtgSound("sfx_munch", .5);
+    await el.animate([{transform:"translate(-50%,0) rotate(4deg)"},{transform:"translate(-50%,-14px) rotate(0) scale(1.05)",offset:.5},{transform:"translate(-50%,0) rotate(0) scale(1)"}],{duration:600,easing:"ease-out"}).finished.catch(()=>{});
+  } else await mtgWait(800, tok);
+  el.style.transform = "translate(-50%,0)"; el.classList.add("idle");
+  mtgAlive(tok); await mtgWait(500, tok);
 }
 function mtgGrasshopperFlight(el,x1,x2,ms=1000){
   const tok=_mtgTok,reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -351,6 +401,7 @@ function mtgGrasshopperFlight(el,x1,x2,ms=1000){
   const shadow=mtgEl("span","sf-flight-shadow");shadow.setAttribute("aria-hidden","true");
   shadow.style.cssText="left:"+x1+"px;top:"+(el.offsetTop+h-2)+"px;width:"+(w*.55)+"px";
   parent.appendChild(shadow);parent.appendChild(wings);el.classList.add("flying");
+  mtgSound("sfx_wings",.6);if(ms>800)setTimeout(()=>{if(tok===_mtgTok)mtgSound("sfx_wings",.45);},ms*.5);   // wingbeats
   const lift=Math.min(22,Math.max(0,el.offsetTop-26)),direction=Math.sign(x2-x1)||1,start=performance.now();
   const smooth=t=>t*t*(3-2*t);
   return new Promise(resolve=>{
@@ -527,7 +578,7 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
     if(reduceMotion()) return;
     for(let k = 0; k < 3; k++){
       frog.classList.add("joy"); friend.classList.add("joy");
-      mtgSound("sfx_frog_hop", .18); if(k === 0) mtgSound("sfx_frog_croak", .16);
+      mtgSound("sfx_frog_hop", .6); if(k === 0) mtgSound("sfx_frog_croak", .45);
       await mtgWait(260, tok);
       mtgPondRipple(world, X(d.hi), FEET_Y + 5); mtgLeafBob(stones[d.hi], .6);
       await mtgWait(260, tok);
@@ -624,10 +675,10 @@ function mtgNumberLine(o){
   ln.setAttribute("d", `M10,${o.baseY} H${o.width - 10} M22,${o.baseY - 9} L8,${o.baseY} L22,${o.baseY + 9} M${o.width - 22},${o.baseY - 9} L${o.width - 8},${o.baseY} L${o.width - 22},${o.baseY + 9}`);
   if(o.noArrows) ln.setAttribute("d", `M${X(o.lo)},${o.baseY} H${X(o.hi)}`);
   svg.appendChild(ln);
-  const segs = {}, labels = {}, ticks = {};
+  const segs = {}, labels = {}, ticks = {}, dots = {};
   for(let n = o.lo; n <= o.hi; n++){
     const big = o.bigEvery && n % o.bigEvery === 0;
-    if(o.dots){ const c = document.createElementNS(MTG_SVG, "circle"); c.setAttribute("cx", X(n)); c.setAttribute("cy", o.baseY); c.setAttribute("r", 7); c.setAttribute("class", "nl-dotpt"); svg.appendChild(c); }
+    if(o.dots){ const c = document.createElementNS(MTG_SVG, "circle"); dots[n] = c; c.setAttribute("cx", X(n)); c.setAttribute("cy", o.baseY); c.setAttribute("r", 7); c.setAttribute("class", "nl-dotpt"); svg.appendChild(c); }
     else { const t = document.createElementNS(MTG_SVG, "path"); t.setAttribute("d", `M${X(n)},${o.baseY - (big ? 15 : 10)} V${o.baseY + (big ? 15 : 10)}`); t.setAttribute("class", "nl-tick" + (big ? " big" : "")); svg.appendChild(t); ticks[n] = t; }
     if(n < o.hi){ const s = document.createElementNS(MTG_SVG, "path"); s.setAttribute("d", `M${X(n)},${o.baseY} H${X(n + 1)}`); s.setAttribute("class", "nl-seg"); svg.appendChild(s); segs[n] = s; }
     if(!o.every || n % o.every === 0 || n === o.lo || n === o.hi){
@@ -650,7 +701,9 @@ function mtgNumberLine(o){
       const c = document.createElementNS(MTG_SVG, "circle"); c.setAttribute("class", "nl-here-dot"); c.setAttribute("cx", X(n)); c.setAttribute("cy", o.baseY); c.setAttribute("r", 7); svg.appendChild(c);
       if(labels[n]) labels[n].classList.add("here");
     },
-    async walk(a, b, tok){ Object.values(segs).forEach(s=>s.classList.remove("lit")); for(let n=a;n<b;n++){ if(segs[n])segs[n].classList.add("lit");await mtgWait(1000,tok); } },
+    /* the hint's steps, one at a time, each with a pop that rises a little in pitch so the counting is heard */
+    async walk(a, b, tok){ Object.values(segs).forEach(s=>s.classList.remove("lit")); for(let n=a;n<b;n++){ if(segs[n])segs[n].classList.add("lit"); mtgSound("sfx_pop",.8,1+.06*(n-a)); if(ticks[n+1])mtgPulse(ticks[n+1],"step",600); if(labels[n+1])mtgPulse(labels[n+1],"step",600); await mtgWait(1000,tok); } },
+    async count(a, b, tok){ const gap = b - a > 6 ? 260 : 380; for(let n=a+1;n<=b;n++){ if(dots[n]){dots[n].classList.add("lit");mtgPulse(dots[n],"step",500);} mtgSound("sfx_pop",.8,1+.06*(n-a-1)); await mtgWait(gap,tok); } },
     unwalk(){ Object.values(segs).forEach(s => s.classList.remove("lit")); } };
 }
 
@@ -848,7 +901,7 @@ async function mtgSquirrelEat(a,tok){
   face.classList.add("on");
   for(const b of bites){
     food.style.transition="transform .14s ease-out";food.style.transform=IN;await mtgWait(150,tok);   // lean in…
-    b.style.opacity="1";face.classList.add("chewing");mtgSound("sfx_munch",.42);crumb();              // …crunch
+    b.style.opacity="1";face.classList.add("chewing");mtgSound("sfx_munch",.7);crumb();              // …crunch
     food.style.transition="transform .3s ease-out";food.style.transform=UP;
     await chew(3);
     face.classList.remove("chewing");await mtgWait(110,tok);
@@ -913,6 +966,7 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   const lastFilledBefore = i => { for(let k = i - 1; k >= 0; k--) if(d.seq[k] != null || boxes[k].classList.contains("filled")) return k; return 0; };
   function activate(){ boxes.forEach(b => b.classList.remove("active")); if(bi < blanks.length) boxes[blanks[bi]].classList.add("active"); }
   const worm = /earthworm/.test(d.animal); if(worm) animal.classList.add("sf-worm", "idle");   // crawls, and breathes while it waits
+  const bigLeaf = (slide.id === "G4" || worm) ? (()=>{ let l = null; return ()=> l || (l = mtgBigLeaf(stage, strip)); })() : null;   // the ending's leaf, made on first use
   const bunny = /rabbit/.test(d.animal), carrot = /carrot_hold/.test(d.animal) ? mtgRabbitEat(stage, animal) : null;   // eats its carrot at the end
   async function hopTo(i){ const x1 = boxX(animalAt), x2 = boxX(i); if(slide.id==="G4") await mtgGrasshopperFlight(animal,x1,x2); else if(worm) await mtgCrawl(animal,x1,x2); else if(bunny || squirrel) await mtgBunnyHop(animal,x1,x2); else await mtgHop(animal, x1, x2, 44, 650); animalAt = i; if(squirrel) await mtgSquirrelShake(animal,tok); }
   const playQ = async()=>{ for(const c of d.q){ mtgAlive(tok); if(c.reveal_blank) boxes.forEach(b => b.classList.remove("hidden")); await mtgSay(c.vo, tok); } };
@@ -920,7 +974,6 @@ SlideModules.SEQ_FILL = { mount(host, slide){
 
   async function hintPopup(bl){
     const ov = mtgEl("div", "sf-hint-ov"), card = mtgEl("div", "sf-hint");
-    card.appendChild(mtgEl("div", "sf-hint-title", "संकेत"));
     const previous=bl.from-bl.step;
     const a=Math.min(bl.hint_range[0],previous),z=Math.max(bl.hint_range[1],bl.answer);
     const nl = mtgNumberLine({ lo: a, hi: z, width: 760, height: 190, baseY: 128, dots: true, noArrows: false, cls: "sf-hint-nl" });
@@ -928,15 +981,15 @@ SlideModules.SEQ_FILL = { mount(host, slide){
     nl.root.appendChild(pet);
     const hintLift=66;mtgArc(nl.svg,nl.X(previous),nl.X(bl.from),124,hintLift,"+"+bl.step);nl.hold(previous);nl.hold(bl.from);
     card.appendChild(nl.root);
-    card.appendChild(mtgEl("div", "sf-hint-cap", mtgText(bl.hint)));
     ov.appendChild(card); $("stage").appendChild(ov);
     requestAnimationFrame(()=> ov.classList.add("show"));
     const opened = Date.now();
     nl.glow(bl.from,1200);
     const voDone = mtgSay(bl.hint, tok);
+    await mtgWait(500, tok);
+    await nl.count(bl.from, bl.answer, tok);                              // one pop per step, out loud
+    mtgArc(nl.svg,nl.X(bl.from),nl.X(bl.answer),124,hintLift,"+"+bl.step,{duration:700});
     await mtgWait(700, tok);
-    mtgArc(nl.svg,nl.X(bl.from),nl.X(bl.answer),124,hintLift,"+"+bl.step,{duration:900});
-    await mtgWait(900, tok);
     nl.hold(bl.answer);nl.glow(bl.answer,2600);
     await voDone;
     await mtgWait(Math.max(900, 5000 - (Date.now() - opened)), tok);   // deck: the popup stays ~5 s
@@ -969,6 +1022,8 @@ SlideModules.SEQ_FILL = { mount(host, slide){
         opts.clearLock();
         if(bi >= blanks.length){
           if(squirrel) await mtgSquirrelEat(animal,tok);
+          if(bigLeaf && slide.id === "G4") await mtgLandOnLeaf(animal, bigLeaf(), tok);   // the grasshopper lands on a big leaf
+          else if(bigLeaf) await mtgWormBite(animal, bigLeaf(), tok);                    // the earthworm takes a big bite out of it
           boxes.forEach((bx, k)=> setTimeout(()=> mtgPulse(bx, "glow", 900), k * 140));
           if(carrot) await carrot.eat();      // all done: the rabbit eats its carrot before the page moves on
           setNavActive(true);

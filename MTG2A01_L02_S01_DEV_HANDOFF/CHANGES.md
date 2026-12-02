@@ -309,3 +309,20 @@ Walk: 93 pass · 0 FAIL.
   - **Mars:** it turned as a whole, so its light side and ice cap went round the disc. Now the shading and cap stay fixed and only the craters drift across, as a seamless repeat.
   - **Saturn:** it doesn't drift or turn, so it was never affected.
   - Checked at five points through each animation cycle: every disc is one even colour throughout.
+
+## ROUND 9: SME corrections from the beginning (2026-12-02)
+- **R9-1 (title screen):** tapping the speaker greys the play button out (shown, disabled) until the greeting ends. The engine hid a waiting button entirely; the very first greeting still shows no button, as before. `mtg_cover.css`
+- **R9-2 (louder SFX):**
+  - **Volumes:** टप्पू's hop 0.2 → 0.7, croak 0.16 → 0.45, water splash 0.35 → 0.85; every animal's movement sound 0.16 → 0.65 (landing 0.35); the munches 0.6–0.7.
+  - **New sounds:** the grasshopper's flight gets a wing-flutter (`sfx_wings`), the earthworm's crawl a squelch (`sfx_wriggle`), both from `make_game_audio.py foley`.
+  - **Music:** the lesson music now dips under every one of these sounds, so they stay clear.
+- **R9-3 (G1–G3 instruction):** the top line is «5 / 2 / 10 कदम आगे बढ़ने के लिए सही संख्या पर टैप कीजिए।» (also after the first wrong try).
+- **R9-4 (hint steps):** during a hint, every step forward plays a pop, rising a little in pitch per step, and that step's tick / label / dot lights. This covers the G1–G3 walk («पचास से पाँच कदम आगे देखिए») and the G4–G7 popups, where the dots now count up one at a time before the arc draws.
+- **R9-5 (G4–G7 hint popup):** «संकेत» and the caption below are removed; only the number line, the animal and the red jumps remain, with less white space.
+- **R9-6 (page endings):**
+  - **G4 grasshopper:** after the answer, a big leaf pops up past the strip; the grasshopper flies onto it and lands with a bounce that rocks the leaf.
+  - **G5 rabbit:** hops (`mtgBunnyHop`) and eats its carrot (R7-17), unchanged.
+  - **G6 squirrel:** hops and eats its acorn, unchanged.
+  - **G7 earthworm:** now green (`make_worm_green.py`; the cap, brown eyes, cheeks and mouth are kept); it crawls as before, and at the end crawls to the big leaf, rears back and takes a big bite (scalloped bite, leaf crumbs), then chews.
+Walk: 93 pass · 0 FAIL.
+- **R9-7 (reverted):** a grassy ground strip for G5's rabbit was tried and removed at the user's request; G5 is as after R9-6.

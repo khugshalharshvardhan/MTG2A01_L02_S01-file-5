@@ -659,3 +659,25 @@ body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cov
 .sp-planet .pl-craters{animation:spCraters 24s linear infinite;}
 @keyframes spCraters{to{transform:translateX(-144px);}}
 @media(prefers-reduced-motion:reduce){.sp-planet .pl-craters{animation:none;}}
+/* hint steps: each step's tick / label / dot pops as its sound plays */
+.nl-tick.step{stroke:#f0a500;stroke-width:6;}
+.nl-lbl.step{color:#b86e00;scale:1.25;transition:scale .15s;}
+.nl-dotpt.lit{fill:#f0a500;}
+.nl-dotpt.step{r:10px;}
+/* G4–G7 hint popup: no «संकेत» title, no caption — just the number line, the animal and the red jumps, with little white space */
+.sf-hint{padding:14px 34px 4px;gap:0;}
+.sf-hint-nl{margin-top:0;}
+.nl-lbl{transform-origin:0 50%;}
+/* G4 / G7 endings: the big leaf past the number strip (pops in), rocks when landed on, loses a scalloped bite */
+.sf-bigleaf{position:absolute;top:150px;width:150px;height:102px;z-index:2;pointer-events:none;opacity:0;transform:translate(-50%,0) scale(.3);transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1);}
+.sf-bigleaf.show{opacity:1;transform:translate(-50%,0) scale(1);}
+.sf-bigleaf-art,.sf-bigleaf-art svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 6px 6px rgba(20,70,30,.25));}
+.sf-bigleaf.landed .sf-bigleaf-art{animation:sfLeafRock .7s ease-out;}
+@keyframes sfLeafRock{0%,100%{transform:none;}25%{transform:translateY(5px) rotate(4deg);}60%{transform:translateY(-1px) rotate(-3deg);}}
+.sf-bigleaf.bitten .sf-bigleaf-art{-webkit-mask:radial-gradient(circle at 7% 52%,transparent 0 22%,#000 22.5%),radial-gradient(circle at 15% 38%,transparent 0 14%,#000 14.5%),radial-gradient(circle at 14% 68%,transparent 0 13%,#000 13.5%);
+ -webkit-mask-composite:source-in;mask:radial-gradient(circle at 7% 52%,transparent 0 22%,#000 22.5%),radial-gradient(circle at 15% 38%,transparent 0 14%,#000 14.5%),radial-gradient(circle at 14% 68%,transparent 0 13%,#000 13.5%);mask-composite:intersect;}
+.sf-leafbit{position:absolute;width:9px;height:7px;border-radius:50% 10%;background:#6cc24a;}
+@media(prefers-reduced-motion:reduce){.sf-bigleaf{transition:none;}.sf-bigleaf.landed .sf-bigleaf-art{animation:none;}}
+.sf-bigleaf{width:184px;height:125px;top:140px;}
+/* hint popup: the animal stands just above its dot */
+.sf-hint-animal{top:-2px;}

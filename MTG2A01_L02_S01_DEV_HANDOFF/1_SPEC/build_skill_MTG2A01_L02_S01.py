@@ -183,9 +183,13 @@ T3 = {   # deck slide 6 — 10s, 0..50, camera, two child taps
 # GUIDED Q1–Q3 — JUMP_PICK (deck slide 7 + its notes)
 # --------------------------------------------------------------------------------------
 def jump_pick(qid, lo, hi, prior, at, step, options, ans, q_clips, wa1, wa2, wa3, correct, correct_ost):
+    # the instruction on top names the step (SME, 2026-12-02): «5 कदम आगे बढ़ने के लिए सही संख्या पर टैप कीजिए।»
+    ost = f"{step} कदम आगे बढ़ने के लिए सही संख्या पर टैप कीजिए।"
+    if wa1.get("ost") == "सही संख्या पर टैप कीजिए।":
+        wa1["ost"] = ost
     return {
         "lo": lo, "hi": hi, "prior": prior, "at": at, "step": step, "options": options, "answer": ans,
-        "q": q_clips, "ost": "सही संख्या पर टैप कीजिए।",
+        "q": q_clips, "ost": ost,
         "wa1": wa1, "wa2": wa2, "wa3": wa3, "correct": correct, "correct_ost": correct_ost,
     }
 
@@ -392,7 +396,7 @@ def build_card():
          "audio": {"prompt": "vo_well_done", "sfx": "sfx_celebrate"}, "data": {}},
     ]
     # Natural animals belong to the lesson; the independent game's astronaut cast is unchanged.
-    natural = {"G4": "lesson_grasshopper_cute", "G5": "lesson_rabbit_carrot_hold", "G6": "lesson_squirrel_nut_hold", "G7": "lesson_earthworm_cute"}
+    natural = {"G4": "lesson_grasshopper_cute", "G5": "lesson_rabbit_carrot_hold", "G6": "lesson_squirrel_nut_hold", "G7": "lesson_earthworm_green"}   # green (SME, 2026-12-02; make_worm_green.py)
     friends={"T1":"lesson_friend_gold","T2":"lesson_friend_teal","T3":"lesson_friend_peach"}
     question_frogs={"G2":"lesson_friend_gold","G3":"lesson_friend_teal"}
     for s in slides:

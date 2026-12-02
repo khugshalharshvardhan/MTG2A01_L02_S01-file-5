@@ -50,3 +50,6 @@
 @keyframes fcPlayPulse{0%,100%{transform:translateX(-50%) scale(1);}30%{transform:translateX(-50%) scale(1.10);}58%{transform:translateX(-50%) scale(.985);}}
 #startGate.hidden .fc-card *{animation-play-state:paused!important;}
 @media(prefers-reduced-motion:reduce){#startGate .fc-card .fc-title-line{opacity:1;transform:none;}#startGate .fc-card *,#startGate .fc-card #sgBtn{animation:none!important;}.fc-water-ring,.fc-mote,.fc-cover-splash{display:none;}}
+/* the speaker replays the greeting: the play button stays on screen, greyed out and disabled, until it ends
+   (the engine hides a waiting button; that still holds for the very first greeting, before it ever appears) */
+#startGate .fc-card #sgBtn.lt-play-shown.sg-waiting{visibility:visible;opacity:1;cursor:default;animation:none;}

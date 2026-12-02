@@ -103,7 +103,26 @@ def munch():
         mix(buf, hp * env(L, .002, .018) * (1 - k * .25), at)
     save("sfx_munch", buf, .7)
 
+# ---- sfx_wings: the grasshopper's flight — a fluttering buzz (noise band, wingbeat tremolo, rising then falling)
+def wings():
+    import random; prng = random.Random(5)
+    n = int(.7 * SR); noise = np.array([prng.gauss(0, 1) for _ in range(n)])
+    band = noise - np.convolve(noise, np.ones(14) / 14, mode="same")
+    band = np.convolve(band, np.ones(3) / 3, mode="same")
+    t = np.arange(n) / SR; trem = .55 + .45 * np.sin(2 * np.pi * 38 * t)
+    save("sfx_wings", band * trem * np.sin(np.pi * t / t[-1]) ** .7, .7)
+
+# ---- sfx_wriggle: the earthworm's crawl — three soft, rubbery squelches
+def wriggle():
+    buf = np.zeros(int(.5 * SR))
+    for k, at in enumerate([0, .14, .28]):
+        L = int(.12 * SR); t = np.arange(L) / SR
+        f = 180 + 90 * np.sin(np.pi * t / t[-1])
+        mix(buf, np.sin(2 * np.pi * np.cumsum(f) / SR) * env(L, .01, .04) * (1 - k * .15), at)
+    save("sfx_wriggle", buf, .75)
+
 if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["munch"]: munch(); sys.exit()
-    bgm(); chime(); twinkle(); sputter(); munch()
+    if sys.argv[1:] == ["foley"]: wings(); wriggle(); sys.exit()
+    bgm(); chime(); twinkle(); sputter(); munch(); wings(); wriggle()
