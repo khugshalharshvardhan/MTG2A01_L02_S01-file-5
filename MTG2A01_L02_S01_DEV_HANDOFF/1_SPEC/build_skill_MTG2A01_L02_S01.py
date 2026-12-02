@@ -392,7 +392,7 @@ def build_card():
          "audio": {"prompt": "vo_well_done", "sfx": "sfx_celebrate"}, "data": {}},
     ]
     # Natural animals belong to the lesson; the independent game's astronaut cast is unchanged.
-    natural = {"G4": "lesson_grasshopper_cute", "G5": "lesson_rabbit_cute", "G6": "lesson_squirrel_cute", "G7": "lesson_grasshopper_cute"}
+    natural = {"G4": "lesson_grasshopper_cute", "G5": "lesson_rabbit_carrot_hold", "G6": "lesson_squirrel_nut_hold", "G7": "lesson_earthworm_cute"}
     friends={"T1":"lesson_friend_gold","T2":"lesson_friend_teal","T3":"lesson_friend_peach"}
     question_frogs={"G2":"lesson_friend_gold","G3":"lesson_friend_teal"}
     for s in slides:

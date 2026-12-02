@@ -1,0 +1,5 @@
+{
+  "tool": "built-in imagegen",
+  "prompt": "Use case: illustration-story. Asset type: transparent character sprite for a Grade 2 counting lesson. Reference image is STYLE REFERENCE ONLY: match its soft painted children's storybook shading, big warm brown eyes, blush cheeks, cheerful expression and clean polished edges. Create a single adorable EARTHWORM, warm peach-pink and terracotta segmented tubular body, lying in a compact gently curved S shape with its rounded head raised on the right, looking happily toward the right. Clearly an earthworm: no legs, no arms, no antennae, no wings, no shell. Cute small smile, large expressive brown eyes, subtle natural segment rings. Body rests along one horizontal ground baseline. Compact silhouette, approximately 1.4 times as wide as tall, fully visible including tail, generous clear margin. No grass, soil, props, ground plane, scene, shadow rectangle, text, watermark or other characters. True transparent background. Keep the reference's friendly illustrated art style, but replace its insect anatomy entirely with an earthworm.",
+  "asset": "MTG2A01_L02_S01_DEV_HANDOFF\\1_SPEC\\art_keyed\\lesson_earthworm_cute.webp"
+}

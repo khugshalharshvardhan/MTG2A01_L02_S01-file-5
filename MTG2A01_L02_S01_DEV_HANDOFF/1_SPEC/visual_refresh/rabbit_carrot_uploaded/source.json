@@ -1,0 +1,11 @@
+{
+  "source": "Exact user-uploaded image from the page 8 replacement request",
+  "processing": "Transparent outer margins cropped; saved as lossless WebP; no redraw or generation",
+  "crop": [
+    712,
+    79,
+    1054,
+    731
+  ],
+  "asset": "MTG2A01_L02_S01_DEV_HANDOFF\\1_SPEC\\art_keyed\\lesson_rabbit_carrot_hold.webp"
+}

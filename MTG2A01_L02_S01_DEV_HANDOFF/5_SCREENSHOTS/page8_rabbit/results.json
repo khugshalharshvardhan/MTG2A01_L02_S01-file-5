@@ -1,0 +1,58 @@
+[
+  [
+    "both ears move",
+    true
+  ],
+  [
+    "carrot hidden before completion",
+    true
+  ],
+  [
+    "ears continue during hop",
+    true
+  ],
+  [
+    "first answer has no carrot",
+    true
+  ],
+  [
+    "ears rest and carrot shown after final landing",
+    true
+  ],
+  [
+    "reward precedes navigation",
+    true
+  ],
+  [
+    "advances after carrot reward",
+    true
+  ],
+  [
+    "no browser errors",
+    true
+  ],
+  [
+    "small screen parts load",
+    true
+  ],
+  [
+    "hop stays within screen",
+    true
+  ],
+  [
+    "reduced motion stops ear loops",
+    true
+  ],
+  [
+    "reduced motion has static carrot",
+    true
+  ],
+  [
+    "reduced motion completes",
+    true
+  ],
+  [
+    "page 7 remains grasshopper",
+    true
+  ]
+]

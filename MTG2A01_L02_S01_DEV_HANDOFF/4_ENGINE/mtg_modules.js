@@ -167,6 +167,194 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
     frame(start);
   });
 }
+/* Page 7 grasshopper: lift, wing-powered glide, then a soft touchdown. */
+/* The rabbit's hop: a crouch to wind up, a stretched lean through the air, a squash on landing and a small
+   settle, on one clock with a ground shadow, so the move reads as one smooth bound rather than a slide-and-pop. */
+function mtgBunnyHop(el,x1,x2,ms=820){
+  const tok=_mtgTok;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.style.left=x2+"px";el.style.transform="translate(-50%,0)";return Promise.resolve();}
+  const dir=Math.sign(x2-x1)||1,lift=Math.max(20,Math.min(58,el.offsetTop-6)),start=performance.now();
+  el.style.transformOrigin="50% 100%";
+  const shadow=mtgEl("span","mtg-hop-shadow");shadow.setAttribute("aria-hidden","true");
+  shadow.style.cssText="left:"+x1+"px;top:"+(el.offsetTop+el.offsetHeight-4)+"px;width:"+(el.offsetWidth*.55)+"px";
+  el.parentNode.appendChild(shadow);
+  let off=false,down=false;
+  return new Promise(resolve=>{
+    function frame(now){
+      if(tok!==_mtgTok||!el.isConnected){shadow.remove();resolve();return;}
+      const t=Math.min(1,(now-start)/ms);
+      let x=x1,y=0,sx=1,sy=1,tilt=0,h=0;
+      if(t<.16){const p=Math.sin(t/.16*Math.PI/2);sx=1+.07*p;sy=1-.12*p;}
+      else if(t<.8){
+        const u=(t-.16)/.64,e=u*u*(3-2*u);if(!off){off=true;mtgSound("sfx_animal_hop",.16);}
+        x=x1+(x2-x1)*e;h=4*u*(1-u);y=-lift*h;
+        sy=1+.09*Math.sin(Math.PI*u);sx=1-.05*Math.sin(Math.PI*u);tilt=dir*(-6+12*u);
+      }else{
+        x=x2;const p=(t-.8)/.2;if(!down){down=true;mtgSound("sfx_animal_hop",.07);}
+        const s=Math.sin(Math.PI*p)*(1-p*.4);sx=1+.08*s;sy=1-.1*s;y=-3*Math.max(0,Math.sin(Math.PI*2*p))*(p>.5?1:0);
+      }
+      el.style.left=x+"px";el.style.transform="translate(-50%,"+y+"px) rotate("+tilt+"deg) scale("+sx+","+sy+")";
+      shadow.style.left=x+"px";shadow.style.opacity=String(.22-.14*h);shadow.style.transform="translateX(-50%) scale("+(1-.4*h)+")";
+      if(t<1)requestAnimationFrame(frame);
+      else{el.style.left=x2+"px";el.style.transform="translate(-50%,0)";shadow.remove();resolve();}
+    }
+    requestAnimationFrame(frame);
+  });
+}
+/* G5's rabbit eats the carrot it has been holding (the user's lesson_rabbit_carrot_hold). make_rabbit_eat.py split
+   that picture into the same rabbit without the carrot and the carrot alone; all points below are in the sprite's
+   own pixels (342×652). eat(): the rabbit steps up to the viewer (×1.9), the carrot rises to its mouth and goes in
+   four bites — each a crunch with crumbs, then three chews with the mouth working, cheeks puffing and the head
+   bobbing — the leafy top drops, a gulp, hearts, a happy hop. The page moves on only after that. */
+const MTG_EAT = {W:342, H:652, piece:{x:177, y:301, w:165, h:206}, tip:{x:181, y:506}, base:{x:270, y:382},
+  mouth:{x:223, y:323}, cheeks:[{x:142, y:318}, {x:279, y:288}], fur:"#f9e1cc", line:"#9c6a4e"};
+function mtgRabbitEat(stage, animal){
+  const tok=_mtgTok,E=MTG_EAT,reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bare=new Image();bare.src=mtgImg("lesson_rabbit_nocarrot");          // ready before it is needed: no flicker at the swap
+  const box=mtgEl("div","sf-eat");box.setAttribute("aria-hidden","true");stage.appendChild(box);
+  const pct=(v,of)=>(v/of*100)+"%";
+  const carrot=mtgEl("img","sf-eat-carrot");carrot.src=mtgImg("prop_carrot_piece");carrot.alt="";
+  carrot.style.cssText="left:"+pct(E.piece.x,E.W)+";top:"+pct(E.piece.y,E.H)+";width:"+pct(E.piece.w,E.W)+";height:"+pct(E.piece.h,E.H)
+    +";transform-origin:"+pct(E.tip.x-E.piece.x,E.piece.w)+" "+pct(E.tip.y-E.piece.y,E.piece.h);
+  // the face overlay, in sprite pixels: puffing cheeks and a closed, chewing mouth over the open smile
+  const face=document.createElementNS(MTG_SVG,"svg");face.setAttribute("class","sf-eat-face");face.setAttribute("viewBox","0 0 "+E.W+" "+E.H);
+  face.innerHTML=E.cheeks.map((c,i)=>`<g class="sf-cheek" style="transform-origin:${c.x}px ${c.y}px"><ellipse cx="${c.x}" cy="${c.y}" rx="${i?22:28}" ry="${i?18:21}" fill="${E.fur}"/><ellipse cx="${c.x}" cy="${c.y+2}" rx="${i?15:20}" ry="${i?10:12}" fill="#f7a9a8" opacity=".55"/></g>`).join("")
+    +`<g class="sf-muzzle"><ellipse cx="${E.mouth.x}" cy="${E.mouth.y}" rx="27" ry="21" fill="${E.fur}"/>`
+    +`<path class="sf-chew" d="M${E.mouth.x-15},${E.mouth.y-4} q8,9 15,0 q7,9 15,0" fill="none" stroke="${E.line}" stroke-width="4" stroke-linecap="round"/></g>`;
+  box.appendChild(carrot);box.appendChild(face);
+  const cheeks=[...face.querySelectorAll(".sf-cheek")],muzzle=face.querySelector(".sf-muzzle"),chewLine=face.querySelector(".sf-chew");
+  (function follow(){                                                       // same box and transform as the rabbit, every frame
+    if(tok!==_mtgTok||!box.isConnected)return;
+    const cs=getComputedStyle(animal);
+    box.style.left=animal.style.left;box.style.top=animal.offsetTop+"px";box.style.width=animal.offsetWidth+"px";box.style.height=animal.offsetHeight+"px";
+    box.style.transform=cs.transform==="none"?"":cs.transform;box.style.transformOrigin=cs.transformOrigin;
+    requestAnimationFrame(follow);
+  })();
+  // carrot geometry: its axis from tip to leaf base, and the eating direction (tip at the mouth, body down and out)
+  const ax=E.base.x-E.tip.x,ay=E.base.y-E.tip.y,len=Math.hypot(ax,ay),ux=ax/len,uy=ay/len;
+  const EAT_DIR={x:.42,y:.91},turn=(Math.atan2(EAT_DIR.y,EAT_DIR.x)-Math.atan2(uy,ux))*180/Math.PI;
+  const k=()=>animal.offsetWidth/E.W;                                       // sprite px → box px
+  function hold(b){                                                         // the bite edge (b px in from the tip) sits at the mouth
+    const tx=E.mouth.x-b*EAT_DIR.x-E.tip.x,ty=E.mouth.y-b*EAT_DIR.y-E.tip.y;
+    carrot.style.transform=`translate(${tx*k()}px,${ty*k()}px) rotate(${turn}deg)`;
+  }
+  function cut(b){                                                          // keep the part of the carrot beyond b, with a bitten edge
+    const lx=E.tip.x-E.piece.x+ux*b,ly=E.tip.y-E.piece.y+uy*b,px=-uy,py=ux,pts=[];
+    for(let i=-6;i<=6;i++){const dent=(i%2?10:0);pts.push([lx+px*i*12+ux*dent,ly+py*i*12+uy*dent]);}
+    pts.push([lx+px*90+ux*400,ly+py*90+uy*400],[lx-px*90+ux*400,ly-py*90+uy*400]);
+    carrot.style.clipPath="polygon("+pts.map(([x,y])=>pct(x,E.piece.w)+" "+pct(y,E.piece.h)).join(",")+")";
+  }
+  let zoom=1;
+  const pose=(z,y=0,sx=1,sy=1)=>`translate(-50%,${y}px) scale(${z*sx},${z*sy})`;
+  function chew(times){
+    if(reduced())return mtgWait(300*times,tok);
+    const ms=260*times,c=[];for(let i=0;i<=times*2;i++)c.push(i%2?{transform:pose(zoom,1.5,1.02,.975)}:{transform:pose(zoom)});
+    animal.animate(c,{duration:ms,easing:"ease-in-out"});
+    chewLine.animate([{transform:"translateY(0)"},{transform:"translateY(5px)"},{transform:"translateY(0)"}],{duration:260,iterations:times});
+    cheeks.forEach((ch,i)=>ch.animate([{transform:"scale(1)"},{transform:"scale(1.16)"},{transform:"scale(1)"}],{duration:260,iterations:times,delay:i*60}));
+    return mtgWait(ms,tok);
+  }
+  function crumbs(){
+    for(let i=0;i<5;i++){
+      const c=mtgEl("i","sf-crumb");c.style.left=pct(E.mouth.x+10,E.W);c.style.top=pct(E.mouth.y+12,E.H);box.appendChild(c);
+      const dx=(Math.random()*2-1)*18,dy=20+Math.random()*30;
+      c.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${dx*8}deg)`,opacity:0}],{duration:600+Math.random()*250,easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish=()=>c.remove();
+    }
+  }
+  async function eat(){
+    if(tok!==_mtgTok)return;
+    // step up to the viewer, so the eating is big enough to see
+    zoom=reduced()?1:1.9;animal.style.transformOrigin="50% 100%";
+    animal.style.transition="transform .6s cubic-bezier(.3,1.25,.5,1)";animal.style.transform=pose(zoom);
+    await mtgWait(650,tok);animal.style.transition="";
+    // the carrot leaves the picture and becomes its own piece, then rises to the mouth
+    await bare.decode().catch(()=>{});
+    carrot.style.transition="none";carrot.style.transform="none";carrot.style.display="block";animal.src=bare.src;box.classList.add("on");
+    void carrot.offsetWidth;carrot.style.transition="transform .55s cubic-bezier(.3,1.2,.5,1)";
+    hold(-6);await mtgWait(600,tok);
+    for(const b of [36,74,112,len]){
+      hold(b);cut(b);muzzle.style.opacity="1";                              // the bite: mouth closes on it
+      mtgSound("sfx_munch",.42);crumbs();
+      await chew(3);
+      if(b<len){muzzle.style.opacity="0";await mtgWait(120,tok);}         // open again for the next bite
+    }
+    // the leafy top drops; a gulp; hearts; a happy hop
+    carrot.style.transition="transform .7s cubic-bezier(.5,0,.8,.5),opacity .6s .15s";
+    carrot.style.transform+=" translate(0,90px) rotate(40deg)";carrot.style.opacity="0";
+    await chew(2);
+    if(!reduced())animal.animate([{transform:pose(zoom)},{transform:pose(zoom,2,.98,1.03)},{transform:pose(zoom)}],{duration:320});
+    await mtgWait(320,tok);muzzle.style.opacity="0";
+    for(let i=0;i<3;i++){
+      const h=mtgEl("span","sf-heart","♥");h.style.left=(parseFloat(animal.style.left)+(i-1)*30)+"px";h.style.top=(animal.offsetTop-animal.offsetHeight*(zoom-1)+20)+"px";
+      h.style.animationDelay=(i*140)+"ms";animal.parentNode.appendChild(h);setTimeout(()=>h.remove(),1700);
+    }
+    if(!reduced())await animal.animate([{transform:pose(zoom)},{transform:pose(zoom,4,1.04,.94),offset:.18},{transform:pose(zoom,-34,.96,1.05),offset:.55},{transform:pose(zoom,2,1.05,.95),offset:.85},{transform:pose(zoom)}],{duration:700,easing:"ease-out"}).finished.catch(()=>{});
+    await mtgWait(500,tok);
+  }
+  return {eat};
+}
+/* The earthworm crawls rather than jumps: a run of inch-pulses — each one stretches the body long and low as it
+   creeps forward, then bunches it up again — with a slight head rise and wriggle. Feet (belly) stay on the strip. */
+function mtgCrawl(el,x1,x2){
+  const tok=_mtgTok,dist=Math.abs(x2-x1),pulses=Math.max(3,Math.round(dist/40)),ms=pulses*360;
+  el.classList.remove("idle");
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!dist){el.style.left=x2+"px";el.style.transform="translate(-50%,0)";el.classList.add("idle");return Promise.resolve();}
+  const dir=Math.sign(x2-x1),start=performance.now();
+  return new Promise(resolve=>{
+    function frame(now){
+      if(tok!==_mtgTok||!el.isConnected){resolve();return;}
+      const t=Math.min(1,(now-start)/ms),k=Math.min(pulses-1,Math.floor(t*pulses)),f=t*pulses-k;
+      const ease=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,wave=Math.sin(Math.PI*f);
+      const x=x1+(x2-x1)*(k+ease)/pulses;
+      el.style.left=x+"px";
+      el.style.transform="translate(-50%,"+(-3*wave)+"px) rotate("+(dir*-2.5*wave)+"deg) scale("+(dir*(1+.17*wave))+","+(1-.11*wave)+")";
+      if(t<1)requestAnimationFrame(frame);
+      else{el.style.left=x2+"px";el.style.transform="translate(-50%,0)";el.classList.add("idle");resolve();}
+    }
+    requestAnimationFrame(frame);
+  });
+}
+function mtgGrasshopperFlight(el,x1,x2,ms=1000){
+  const tok=_mtgTok,reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced){el.style.left=x2+"px";el.style.transform="translate(-50%,0)";return Promise.resolve();}
+  const parent=el.parentNode,w=el.offsetWidth,h=el.offsetHeight;
+  const wings=mtgEl("div","sf-flight-wings");wings.setAttribute("aria-hidden","true");
+  wings.style.cssText="left:"+x1+"px;top:"+el.offsetTop+"px;width:"+w+"px;height:"+h+"px";
+  const art='<path d="M92 72C62 78 5 48 6 18C8-5 57-2 92 72Z" fill="#e8f5ce" fill-opacity=".9" stroke="#a1bd65" stroke-width="2"/><path d="M91 71L17 20M70 54L28 15M66 55L22 39M48 38L42 13" fill="none" stroke="#b4cf83" stroke-width="1.4" opacity=".8"/>';
+  ["far","near"].forEach(side=>{
+    const wing=document.createElementNS(MTG_SVG,"svg");
+    wing.setAttribute("viewBox","0 0 100 80");wing.setAttribute("class","sf-flight-wing sf-flight-wing-"+side);
+    wing.innerHTML=art;wings.appendChild(wing);
+  });
+  const shadow=mtgEl("span","sf-flight-shadow");shadow.setAttribute("aria-hidden","true");
+  shadow.style.cssText="left:"+x1+"px;top:"+(el.offsetTop+h-2)+"px;width:"+(w*.55)+"px";
+  parent.appendChild(shadow);parent.appendChild(wings);el.classList.add("flying");
+  const lift=Math.min(22,Math.max(0,el.offsetTop-26)),direction=Math.sign(x2-x1)||1,start=performance.now();
+  const smooth=t=>t*t*(3-2*t);
+  return new Promise(resolve=>{
+    function finish(){
+      wings.remove();shadow.remove();el.classList.remove("flying");delete el.dataset.flightPhase;
+      el.style.transform="translate(-50%,0)";resolve();
+    }
+    function frame(now){
+      if(tok!==_mtgTok||!el.isConnected){finish();return;}
+      const t=Math.min(1,(now-start)/ms),x=x1+(x2-x1)*smooth(t);
+      let altitude;
+      if(t<.2){altitude=smooth(t/.2);el.dataset.flightPhase="takeoff";}
+      else if(t<.78){altitude=1;el.dataset.flightPhase="glide";}
+      else{altitude=1-smooth((t-.78)/.22);el.dataset.flightPhase="landing";}
+      const flutter=Math.sin(t*Math.PI*10)*1.2*Math.sin(Math.PI*t);
+      const y=-lift*altitude+flutter,tilt=-direction*3*Math.sin(Math.PI*t);
+      el.style.left=wings.style.left=x+"px";
+      el.style.transform=wings.style.transform="translate(-50%,"+y+"px) rotate("+tilt+"deg)";
+      wings.style.opacity=String(Math.min(1,t/.09,(1-t)/.12));
+      shadow.style.left=x+"px";shadow.style.opacity=String(.18-.07*altitude);
+      shadow.style.transform="translateX(-50%) scale("+(1-.18*altitude)+")";
+      if(t<1)requestAnimationFrame(frame);else{el.style.left=x2+"px";finish();}
+    }
+    frame(start);
+  });
+}
 function mtgPondRipple(parent,x,y,big){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||!parent.isConnected)return;
   const ripple=mtgEl("div","br-splash");ripple.setAttribute("aria-hidden","true");
@@ -426,7 +614,18 @@ function mtgNumberLine(o){
   return { root, svg, X, U, segs, labels,
     glow(n, ms){ const l = labels[n]; if(l) mtgPulse(l, "glow", ms || 1600); },
     hold(n){ const l = labels[n]; if(l) l.classList.add("landed"); },
-    here(n){ Object.values(ticks).forEach(t => t.classList.remove("here")); if(ticks[n]){ ticks[n].classList.add("here"); svg.appendChild(ticks[n]); } },
+    /* the number a frog stands on: its tick becomes a gold marker reaching up to the frog's feet (o.standY),
+       with a dot on the line, and its label turns gold; the neighbours stay plain */
+    here(n){
+      Object.entries(ticks).forEach(([k, t]) => { if(t.classList.contains("here")){ t.classList.remove("here"); t.setAttribute("d", t.dataset.d); } });
+      Object.values(labels).forEach(l => l.classList.remove("here"));
+      svg.querySelectorAll(".nl-here-dot").forEach(c => c.remove());
+      const t = ticks[n]; if(!t) return;
+      t.dataset.d = t.getAttribute("d"); t.classList.add("here");
+      t.setAttribute("d", `M${X(n)},${o.standY != null ? o.standY : o.baseY - 15} V${o.baseY}`); svg.appendChild(t);
+      const c = document.createElementNS(MTG_SVG, "circle"); c.setAttribute("class", "nl-here-dot"); c.setAttribute("cx", X(n)); c.setAttribute("cy", o.baseY); c.setAttribute("r", 7); svg.appendChild(c);
+      if(labels[n]) labels[n].classList.add("here");
+    },
     async walk(a, b, tok){ Object.values(segs).forEach(s=>s.classList.remove("lit")); for(let n=a;n<b;n++){ if(segs[n])segs[n].classList.add("lit");await mtgWait(1000,tok); } },
     unwalk(){ Object.values(segs).forEach(s => s.classList.remove("lit")); } };
 }
@@ -504,7 +703,7 @@ SlideModules.JUMP_PICK = { mount(host, slide){
   const board = mtgEl("div", "jp-board");
   const span = d.hi - d.lo;
   const nl = mtgNumberLine({ lo: d.lo, hi: d.hi, width: 1000, height: 200, baseY: 140,
-    every: span > 30 ? 5 : 1, bigEvery: span > 30 ? 10 : (d.step >= 5 ? 5 : 2), cls: "jp-nl" });
+    every: span > 30 ? 5 : 1, bigEvery: span > 30 ? 10 : (d.step >= 5 ? 5 : 2), cls: "jp-nl", standY: 102 });   // feet 38 px above the line
   board.appendChild(nl.root);
   const jumpLift=46;
   d.prior.forEach(n=>nl.hold(n));
@@ -513,6 +712,7 @@ SlideModules.JUMP_PICK = { mount(host, slide){
   }
   const frog = mtgEl("img", "jp-frog"); frog.src = mtgImg(d.frog || "lesson_frog");frog.alt="मेंढक";frog.style.left = nl.X(d.at) + "px";
   if(d.frog){frog.dataset.faceFlip='true';frog.style.transform='translate(-50%,0) scaleX(-1)';}
+  if(d.frog === "lesson_friend_teal"){ frog.style.width = (72 * 1.22) + "px"; frog.style.height = (57 * 1.22) + "px"; frog.style.top = (102 - 57 * 1.22) + "px"; }   // its sprite has wider margins
   nl.root.appendChild(frog); nl.here(d.at);
   host.appendChild(board);
   let tries = 0, busy = true, solved = false;
@@ -560,10 +760,53 @@ SlideModules.JUMP_PICK = { mount(host, slide){
    SEQ_FILL — Q4–Q7 (deck slides 8–11): fill the missing numbers, one blank at a time.
    WA1 wiggle + VO · WA2 number-line hint popup «संकेत» · WA3 fade the rest, pulse + hand.
    ===================================================================================== */
+/* Page 9: animate the user's squirrel artwork in its original pixel coordinates. */
+function mtgSquirrelActor(){
+  const a=mtgEl("div","sf-animal sf-nut-squirrel"),id="sq"+_mtgTok;
+  a.setAttribute("role","img");a.setAttribute("aria-label","Squirrel holding a nut");
+  const tail="M240 100H650L670 320L670 475L705 510Q605 520 565 630Q540 750 645 855L410 875L240 720Z";
+  const nut="M738 522Q810 500 873 523Q880 460 955 458Q1020 459 1036 430Q1095 415 1108 465L1110 680L914 704L744 672Z";
+  const pic=`<image href="assets/Images/lesson_squirrel_nut_hold.webp" x="270" y="72" width="838" height="855"/>`;
+  a.innerHTML=`<svg class="sf-squirrel-rig" viewBox="270 72 838 855" aria-hidden="true"><defs>
+    <clipPath id="${id}tail"><path d="${tail}"/></clipPath>
+    <clipPath id="${id}body"><path clip-rule="evenodd" d="M0 0H1536V1024H0Z ${tail} ${nut}"/></clipPath>
+    <clipPath id="${id}nut"><path d="${nut}"/></clipPath>
+    <radialGradient id="${id}belly" cx="66%" cy="70%" r="72%"><stop offset="0" stop-color="#ffe3af"/><stop offset=".58" stop-color="#ffdaa0"/><stop offset="1" stop-color="#eb8a36"/></radialGradient>
+    <mask id="${id}bites" maskUnits="userSpaceOnUse" x="0" y="0" width="1536" height="1024"><rect width="1536" height="1024" fill="white"/><circle class="sq-bite sq-bite-1" cx="1042" cy="441" r="25" fill="black"/><circle class="sq-bite sq-bite-2" cx="1020" cy="469" r="28" fill="black"/><circle class="sq-bite sq-bite-3" cx="992" cy="488" r="30" fill="black"/></mask>
+  </defs><g class="sq-tail" clip-path="url(#${id}tail)">${pic}</g>
+  <g clip-path="url(#${id}nut)"><ellipse cx="920" cy="615" rx="179" ry="149" fill="url(#${id}belly)"/></g>
+  <g class="sq-body" clip-path="url(#${id}body)">${pic}</g>
+  <g class="sq-food-motion"><g clip-path="url(#${id}nut)" mask="url(#${id}bites)">${pic}</g></g>
+  <g class="sq-crumbs" fill="#bf833f"><circle cx="942" cy="434" r="5"/><circle cx="954" cy="439" r="4"/><circle cx="933" cy="438" r="4"/></g></svg>`;
+  return a;
+}
+async function mtgSquirrelSwish(a,tok){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  a.classList.add("tail-swish");try{await mtgWait(1000,tok);}finally{a.classList.remove("tail-swish");}
+}
+async function mtgSquirrelEat(a,tok){
+  mtgAlive(tok);a.classList.add("nut-eating");a.setAttribute("aria-label","Squirrel nibbling its nut");
+  try{await mtgWait(matchMedia('(prefers-reduced-motion: reduce)').matches?600:3000,tok);}finally{a.classList.remove("nut-eating");}
+}
+
 SlideModules.SEQ_FILL = { mount(host, slide){
   const d = slide.data, tok = mtgToken();
   state.ownsAudio = true;
   host.classList.add("mtg-sequence-center");
+  if(slide.id==="G6"){
+    host.classList.add("sf-squirrel-woodland");
+    const decor=mtgEl("img","sf-squirrel-woodland-edges");
+    decor.src="assets/Images/prop_squirrel_woodland_edges_v1.webp";
+    decor.alt="";decor.setAttribute("aria-hidden","true");decor.draggable=false;
+    host.appendChild(decor);
+  }
+  if(slide.id==="G5"){
+    host.classList.add("sf-rabbit-garden");
+    const decor=mtgEl("img","sf-rabbit-garden-edges");
+    decor.src="assets/Images/prop_rabbit_garden_edges_v1.webp";
+    decor.alt="";decor.setAttribute("aria-hidden","true");decor.draggable=false;
+    host.appendChild(decor);
+  }
   if(slide.id==="G4"){
     const edges=mtgEl("img","sf-meadow-edges");edges.src="assets/Images/prop_meadow_edges.svg";
     edges.alt="";edges.setAttribute("aria-hidden","true");edges.draggable=false;host.appendChild(edges);
@@ -575,7 +818,8 @@ SlideModules.SEQ_FILL = { mount(host, slide){
     if(d.intro) b.classList.add("hidden");
     strip.appendChild(b); return b;
   });
-  const animal = mtgEl("img", "sf-animal"); animal.src = mtgImg(d.animal);animal.alt=({lesson_grasshopper:"टिड्डा",lesson_rabbit:"खरगोश",lesson_squirrel:"गिलहरी"})[d.animal.replace(/_cute$/,'')]||"";
+  const squirrel = slide.id === "G6" && /nut_hold/.test(d.animal);
+  const animal = squirrel ? mtgSquirrelActor() : mtgEl("img", "sf-animal"); if(!squirrel) animal.src = mtgImg(d.animal);animal.alt=({lesson_grasshopper:"टिड्डा",lesson_rabbit:"खरगोश",lesson_rabbit_carrot_hold:"खरगोश",lesson_squirrel:"गिलहरी",lesson_earthworm:"केंचुआ"})[d.animal.replace(/_cute$/,'')]||"";
   stage.appendChild(animal); stage.appendChild(strip); host.appendChild(stage);
   const blanks = d.seq.map((n, i) => n == null ? i : -1).filter(i => i >= 0);
   let bi = 0, tries = 0, busy = true;
@@ -587,7 +831,9 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   function seatAnimal(i){ animalAt = i; animal.style.left = boxX(i) + "px"; }
   const lastFilledBefore = i => { for(let k = i - 1; k >= 0; k--) if(d.seq[k] != null || boxes[k].classList.contains("filled")) return k; return 0; };
   function activate(){ boxes.forEach(b => b.classList.remove("active")); if(bi < blanks.length) boxes[blanks[bi]].classList.add("active"); }
-  async function hopTo(i){ const x1 = boxX(animalAt), x2 = boxX(i); await mtgHop(animal, x1, x2, 44, 650); animalAt = i; }
+  const worm = /earthworm/.test(d.animal); if(worm) animal.classList.add("sf-worm", "idle");   // crawls, and breathes while it waits
+  const bunny = /rabbit/.test(d.animal), carrot = /carrot_hold/.test(d.animal) ? mtgRabbitEat(stage, animal) : null;   // eats its carrot at the end
+  async function hopTo(i){ const x1 = boxX(animalAt), x2 = boxX(i); if(slide.id==="G4") await mtgGrasshopperFlight(animal,x1,x2); else if(worm) await mtgCrawl(animal,x1,x2); else if(bunny) await mtgBunnyHop(animal,x1,x2); else await mtgHop(animal, x1, x2, 44, 650); animalAt = i; if(squirrel) await mtgSquirrelSwish(animal,tok); }
   const playQ = async()=>{ for(const c of d.q){ mtgAlive(tok); if(c.reveal_blank) boxes.forEach(b => b.classList.remove("hidden")); await mtgSay(c.vo, tok); } };
   state.replayAudio = ()=>{ if(busy || bi >= blanks.length) return; busy = true; opts.enable(false); mtgRun(async()=>{ await playQ(); busy = false; opts.enable(true); }); };
 
@@ -641,7 +887,9 @@ SlideModules.SEQ_FILL = { mount(host, slide){
         bi++; tries = 0; state.attempts = 0;
         opts.clearLock();
         if(bi >= blanks.length){
+          if(squirrel) await mtgSquirrelEat(animal,tok);
           boxes.forEach((bx, k)=> setTimeout(()=> mtgPulse(bx, "glow", 900), k * 140));
+          if(carrot) await carrot.eat();      // all done: the rabbit eats its carrot before the page moves on
           setNavActive(true);
           killOv();
         } else { activate(); mtgOst(slide.data.ost); busy = false; opts.enable(true); }

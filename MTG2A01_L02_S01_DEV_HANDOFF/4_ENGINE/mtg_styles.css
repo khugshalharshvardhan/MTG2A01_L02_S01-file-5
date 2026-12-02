@@ -536,3 +536,64 @@ body.mtg-game{background:#55559a url(assets/Images/sc_space_playful.svg) center/
 
 /* Page 7: minimal meadow details at the edges, outside the activity. */
 .sf-meadow-edges{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;z-index:0;}
+
+
+/* Page 7 wing flight: paired translucent wings hinge behind the body. */
+.sf-flight-wings{position:absolute;pointer-events:none;z-index:2;transform:translateX(-50%);transform-origin:50% 65%;}
+.sf-flight-wing{position:absolute;left:calc(44% - 70px);top:calc(62% - 55px);width:76px;height:61px;overflow:visible;transform-origin:92% 90%;animation:sfWingBeat .13s ease-in-out infinite alternate;}
+.sf-flight-wing-far{opacity:.58;animation-delay:-.065s;--wing-angle:22deg;}
+.sf-flight-wing-near{--wing-angle:-12deg;}
+@keyframes sfWingBeat{from{transform:rotate(calc(var(--wing-angle) - 16deg)) scaleY(.28);}to{transform:rotate(calc(var(--wing-angle) + 16deg)) scaleY(1);}}
+.sf-animal.flying{transform-origin:50% 65%;}
+.sf-flight-shadow{position:absolute;height:6px;border-radius:50%;background:#6f9859;filter:blur(2px);transform:translateX(-50%);pointer-events:none;z-index:1;}
+@media(prefers-reduced-motion:reduce){.sf-flight-wings,.sf-flight-shadow{display:none;}.sf-flight-wing{animation:none;}}
+/* G1–G3: टप्पू stands above the line (feet at y 102, line at 140) so he no longer sits over the neighbouring ticks;
+   a gold marker runs from his feet to his number's tick, with a dot on the line and a gold label */
+.jp-frog{width:72px;height:57px;top:45px;}
+.nl-tick.here{stroke:#f0a500;stroke-width:5;stroke-linecap:round;filter:none;}
+.nl-here-dot{fill:#f0a500;stroke:#fff;stroke-width:2.5;}
+.nl-lbl.here{background:#ffd84a!important;color:#5a3600!important;border-radius:10px;padding:1px 6px;font-weight:850;box-shadow:0 2px 0 #e0b020!important;}
+/* G4–G7: the animal stands on the number strip (it floated ~12 px above it); the earthworm breathes/wriggles while waiting */
+.sf-animal{top:79px;}
+.sf-animal.sf-worm{max-width:190px;transform-origin:50% 100%;}
+.sf-animal.sf-worm.idle{animation:sfWormIdle 2.4s ease-in-out infinite;}
+@keyframes sfWormIdle{0%,100%{transform:translate(-50%,0) scale(1,1);}30%{transform:translate(-50%,0) scale(1.05,.95);}60%{transform:translate(-50%,-1px) scale(.98,1.02) rotate(-1.5deg);}}
+@media(prefers-reduced-motion:reduce){.sf-animal.sf-worm.idle{animation:none;}}
+
+/* Page 8: storybook garden details stay behind the activity and cannot intercept taps. */
+.sf-rabbit-garden{position:relative;isolation:isolate;}
+.sf-rabbit-garden-edges{position:absolute;inset:0 -130px -70px;width:calc(100% + 260px);height:calc(100% + 70px);object-fit:fill;pointer-events:none;user-select:none;z-index:-1;}
+/* G5: the rabbit eating its carrot — a box laid over the rabbit each frame holding the carrot piece and the
+   chewing face (sprite-pixel SVG); both hidden until eat() starts */
+.sf-eat{position:absolute;z-index:4;pointer-events:none;}
+.sf-eat-carrot{position:absolute;display:none;max-width:none;}
+.sf-eat-face{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+.sf-eat-face .sf-muzzle{opacity:0;transition:opacity .08s;}
+.sf-eat-face .sf-cheek{opacity:0;}
+.sf-eat.on .sf-cheek{opacity:1;}
+.sf-eat-face .sf-chew{transform-box:fill-box;}
+.sf-crumb{position:absolute;width:5px;height:4px;border-radius:2px;background:#ff8a1f;}
+.sf-heart{position:absolute;z-index:6;color:#ff5d8f;font:900 30px/1 sans-serif;pointer-events:none;text-shadow:0 2px 0 #fff;animation:sfHeart 1.5s ease-out both;}
+@keyframes sfHeart{0%{transform:translate(-50%,0) scale(.3);opacity:0;}20%{opacity:1;transform:translate(-50%,-14px) scale(1.1);}100%{transform:translate(-50%,-90px) scale(.9);opacity:0;}}
+
+/* Page 9: small woodland decorations remain outside the counting activity. */
+.sf-squirrel-woodland{position:relative;isolation:isolate;}
+.sf-squirrel-woodland-edges{position:absolute;inset:0 -130px -70px;width:calc(100% + 260px);height:calc(100% + 70px);object-fit:fill;pointer-events:none;user-select:none;z-index:-1;}
+
+/* Uploaded squirrel: attached tail swishes for one second on each correct landing. */
+.sf-animal.sf-nut-squirrel{width:112px;height:114px;max-width:none;overflow:visible;}
+.sf-squirrel-rig{width:100%;height:100%;overflow:visible;display:block;}
+.sq-tail{transform-box:view-box;transform-origin:610px 810px;}
+.tail-swish .sq-tail{animation:sqTailSwish .25s ease-in-out 4;}
+@keyframes sqTailSwish{0%,100%{transform:rotate(0deg);}25%{transform:rotate(-4deg);}75%{transform:rotate(4deg);}}
+.sq-bite,.sq-crumbs{opacity:0;}
+.nut-eating .sq-food-motion{transform-box:view-box;transform-origin:960px 600px;animation:sqNutFeed 3s ease-in-out forwards;}
+@keyframes sqNutFeed{0%,100%{transform:translate(0,0);}15%{transform:translate(-38px,-58px) rotate(-6deg);}25%,45%,65%,82%{transform:translate(-40px,-61px) rotate(-7deg);}35%,55%,75%{transform:translate(-34px,-53px) rotate(-5deg);}92%{transform:translate(-38px,-58px) rotate(-6deg);}}
+.nut-eating .sq-body{transform-box:view-box;transform-origin:950px 850px;animation:sqChew .3s ease-in-out 9;}
+@keyframes sqChew{50%{transform:translateY(3px) scaleY(.996);}}
+.nut-eating .sq-bite{animation:sqBite .01s step-end forwards;}
+.nut-eating .sq-bite-1{animation-delay:.7s;}.nut-eating .sq-bite-2{animation-delay:1.3s;}.nut-eating .sq-bite-3{animation-delay:1.9s;}
+@keyframes sqBite{to{opacity:1;}}
+.nut-eating .sq-crumbs{animation:sqCrumbs .5s ease-out .6s 4;}
+@keyframes sqCrumbs{0%{opacity:0;transform:translate(0,0);}20%{opacity:1;}100%{opacity:0;transform:translate(8px,45px);}}
+@media(prefers-reduced-motion:reduce){.tail-swish .sq-tail,.nut-eating .sq-food-motion,.nut-eating .sq-body,.nut-eating .sq-bite,.nut-eating .sq-crumbs{animation:none;}.nut-eating .sq-crumbs{opacity:0;}}

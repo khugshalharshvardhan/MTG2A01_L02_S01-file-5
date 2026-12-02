@@ -6,7 +6,12 @@ import numpy as np
 SR = 44100
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "interaction_audio")
-rng = np.random.default_rng(7)
+class _LazyRng:            # numpy.random is only loaded when a sound that needs it is made
+    _r = None
+    def __getattr__(self, k):
+        if _LazyRng._r is None: _LazyRng._r = np.random.default_rng(7)
+        return getattr(_LazyRng._r, k)
+rng = _LazyRng()
 
 def hz(m): return 440.0 * 2 ** ((m - 69) / 12)
 def env(n, a, r, sus=1.0):
@@ -88,5 +93,17 @@ def sputter():
     mix(buf, .35 * np.sin(2*np.pi*(320 - 500*t)*t) * env(len(t), .01, .12), .62)
     save("sfx_space_sputter", buf, .75)
 
+# ---- sfx_munch: one crunchy carrot bite (G5's rabbit eats its carrot) — two quick bright crackles
+def munch():
+    import random; prng = random.Random(11)
+    buf = np.zeros(int(.32 * SR))
+    for k, at in enumerate([0, .06, .13]):
+        L = int(.07 * SR); n = np.array([prng.gauss(0, 1) for _ in range(L)])
+        hp = n - np.convolve(n, np.ones(8) / 8, mode="same")          # bright: keep the crackle, drop the rumble
+        mix(buf, hp * env(L, .002, .018) * (1 - k * .25), at)
+    save("sfx_munch", buf, .7)
+
 if __name__ == "__main__":
-    bgm(); chime(); twinkle(); sputter()
+    import sys
+    if sys.argv[1:] == ["munch"]: munch(); sys.exit()
+    bgm(); chime(); twinkle(); sputter(); munch()

@@ -839,7 +839,7 @@
      19,
      20
     ],
-    "animal": "lesson_rabbit_cute",
+    "animal": "lesson_rabbit_carrot_hold",
     "q": [
      {
       "vo": "vo_q5_q"
@@ -908,7 +908,7 @@
      75,
      80
     ],
-    "animal": "lesson_squirrel_cute",
+    "animal": "lesson_squirrel_nut_hold",
     "q": [
      {
       "vo": "vo_q6_q"
@@ -978,7 +978,7 @@
      75,
      90
     ],
-    "animal": "lesson_grasshopper_cute",
+    "animal": "lesson_earthworm_cute",
     "q": [
      {
       "vo": "vo_q7_q"

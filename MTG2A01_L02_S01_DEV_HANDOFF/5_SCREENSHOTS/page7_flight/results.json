@@ -1,0 +1,54 @@
+[
+  [
+    "1333: grasshopper takes off, glides and lands",
+    true
+  ],
+  [
+    "1333: both wings visibly flap",
+    true
+  ],
+  [
+    "1333: character and wings remain inside the activity",
+    true
+  ],
+  [
+    "1333: flight effects clean up after the correct answer",
+    true
+  ],
+  [
+    "960: grasshopper takes off, glides and lands",
+    true
+  ],
+  [
+    "960: both wings visibly flap",
+    true
+  ],
+  [
+    "960: character and wings remain inside the activity",
+    true
+  ],
+  [
+    "960: flight effects clean up after the correct answer",
+    true
+  ],
+  [
+    "other sequence animals retain their existing hop",
+    true
+  ],
+  [
+    "reduced motion skips flight and wings",
+    true
+  ],
+  [
+    "reduced motion still completes the answer",
+    true
+  ],
+  [
+    "leaving during flight removes the wings and shadow",
+    true
+  ],
+  [
+    "no browser errors",
+    true
+  ]
+]
