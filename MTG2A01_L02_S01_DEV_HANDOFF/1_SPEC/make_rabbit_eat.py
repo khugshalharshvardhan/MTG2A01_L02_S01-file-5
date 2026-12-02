@@ -77,12 +77,16 @@ furfill = np.stack([blur(A[..., c] * known, 12) for c in range(3)], -1) / np.max
 furfill = np.where((w > .25)[..., None], furfill, furc0)
 out = A.copy()
 out[fill, :3] = furfill[fill]; out[fill, 3] = 255
-edge_x = {y: 312 - 12 * (y - 290) / 120 for y in range(290, 411)}
+# the neck curves in under the cheek before the shoulder: bow the line inward (up to 30 px at the middle)
+edge_x = {y: 312 - 12 * (y - 290) / 120 - 30 * np.sin(np.pi * (y - 290) / 120) for y in range(290, 411)}
 for y, xe in edge_x.items():
-    cut_ = fill[y] & (xx[y] > xe); out[y, cut_, 3] = 0
     x_ = int(round(xe))
-    if out[y, x_, 3] > 0 and fill[y, max(0, x_ - 3):x_ + 3].any():
-        out[y, x_ - 1:x_ + 1, :3] = (196, 150, 118); out[y, x_ - 1:x_ + 1, 3] = 255
+    cut_ = (xx[y] > xe) & (fill[y] if y < 300 else True); out[y, cut_, 3] = 0   # below the cheek, nothing past the line
+    if out[y, x_ - 3, 3] > 0:
+        out[y, x_ - 2:x_ + 1, 3] = 255
+        for d_ in range(3, 12):                                        # soft fur shading in from the edge
+            out[y, x_ - d_, :3] = np.minimum(out[y, x_ - d_, :3], furc0 * (1 - .08 * (1 - d_ / 12)))
+        out[y, x_ - 2:x_ + 1, :3] = (196, 150, 118)
 Image.fromarray(out.clip(0, 255).astype(np.uint8), "RGBA").save(os.path.join(K, "lesson_rabbit_nocarrot.png"))
 # 2) the carrot alone: its convex body (original orange where it shows, the carrot's own median orange where the
 #    paws covered it) with a darker rim, plus its leaves (the largest green blob and their dark outline)

@@ -105,7 +105,7 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
   };
   lift=Math.max(0,Math.min(lift,el.offsetTop-(el.matches(".jp-frog")?10:frog?22:12)));
   if(reduced){
-    voice();if(el.matches(".br-frog"))mtgSound("sfx_water_land",.2);
+    voice();if(el.matches(".br-frog"))mtgSound("sfx_water_splash",.35);
     el.style.left=x2+"px";el.style.transform=restTransform;
     return Promise.resolve();
   }
@@ -138,12 +138,13 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
           const u=(t-.12)/.72,stretch=Math.sin(Math.PI*u),push=Math.exp(-18*u);
           x=x1+(x2-x1)*u;height=4*u*(1-u);y=-lift*height;
           sx=1+.08*push-.04*stretch;sy=1-.1*push+.07*stretch;
-          tilt=leap?-direction*12*Math.cos(Math.PI*u):direction*5*Math.sin(2*Math.PI*u);el.dataset.hopPhase="air";
+          // nose up while rising, down while falling, and level at both ends (it used to snap to ±12° there)
+          tilt=-direction*(leap?10:5)*Math.sin(2*Math.PI*u);el.dataset.hopPhase="air";
           if(!tookOff){tookOff=true;voice();if(cues.onTakeoff)cues.onTakeoff();}
         }else{
           x=x2;const p=Math.sin(Math.PI*(t-.84)/.16);
           sx=1+.10*p;sy=1-.12*p;el.dataset.hopPhase="land";
-          if(!landed){landed=true;if(el.matches(".br-frog"))mtgSound("sfx_water_land",.22);if(cues.onLand)cues.onLand();}
+          if(!landed){landed=true;if(el.matches(".br-frog"))mtgSound("sfx_water_splash",.35);if(cues.onLand)cues.onLand();}
         }
       }else{
         if(!tookOff){tookOff=true;voice();}
@@ -153,9 +154,11 @@ function mtgHop(el, x1, x2, lift, ms, cues={}){
       el.style.left=x+"px";
       el.style.transform="translate(-50%,"+y+"px) rotate("+tilt+"deg) scale("+(sx*facing)+","+sy+")";
       if(leap){
-        const air=el.dataset.hopPhase==="air";
-        leap.style.opacity=air?"1":"0";el.style.opacity=air?"0":"";
-        leap.style.left=x+"px";leap.style.transformOrigin="50% "+(el.offsetHeight*.9)+"px";
+        // legs out only once he is high enough that they clear the pad: a short cross-fade, not a swap at take-off
+        // and landing (which flashed the long legs into the water and popped back on landing)
+        const out=Math.max(0,Math.min(1,(height-.22)/.16));
+        leap.style.opacity=String(out);el.style.opacity=String(1-out);
+        leap.style.left=x+"px";leap.style.transformOrigin="50% "+el.offsetHeight+"px";   // the same pivot as the sitting frog: his feet
         leap.style.transform="translate(-50%,"+y+"px) rotate("+tilt+"deg) scale("+facing+",1)";
       }
       if(shadow){
@@ -201,21 +204,41 @@ function mtgBunnyHop(el,x1,x2,ms=820){
     requestAnimationFrame(frame);
   });
 }
+/* How far an animal can grow (scaled from its feet) and stay inside the clipping frame, with room left above it
+   for the hearts: the frame is the nearest ancestor that hides overflow (.slide-stage). */
+function mtgZoomRoom(el, want, headroom=70){
+  let box = el.parentElement;
+  while(box && box !== document.body && getComputedStyle(box).overflow === "visible") box = box.parentElement;
+  if(!box || box === document.body) return want;
+  const r = el.getBoundingClientRect(), top = box.getBoundingClientRect().top;
+  const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
+  return Math.max(1, Math.min(want, (r.bottom - top - headroom * sc) / r.height));
+}
 /* G5's rabbit eats the carrot it has been holding (the user's lesson_rabbit_carrot_hold). make_rabbit_eat.py split
    that picture into the same rabbit without the carrot and the carrot alone; all points below are in the sprite's
-   own pixels (342×652). eat(): the rabbit steps up to the viewer (×1.9), the carrot rises to its mouth and goes in
-   four bites — each a crunch with crumbs, then three chews with the mouth working, cheeks puffing and the head
+   own pixels (342×652). eat(): the rabbit steps up to the viewer (×1.9), the carrot tips up in its paws and it
+   nibbles the top — leaves first, then five round bites — each a crunch with crumbs, then three chews with the mouth working, cheeks puffing and the head
    bobbing — the leafy top drops, a gulp, hearts, a happy hop. The page moves on only after that. */
-const MTG_EAT = {W:342, H:652, piece:{x:177, y:301, w:165, h:206}, tip:{x:181, y:506}, base:{x:270, y:382},
+const MTG_EAT = {W:342, H:652, piece:{x:178, y:301, w:164, h:206}, tip:{x:181, y:506}, base:{x:270, y:382},
   mouth:{x:223, y:323}, cheeks:[{x:142, y:318}, {x:279, y:288}], fur:"#f9e1cc", line:"#9c6a4e"};
 function mtgRabbitEat(stage, animal){
   const tok=_mtgTok,E=MTG_EAT,reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bare=new Image();bare.src=mtgImg("lesson_rabbit_nocarrot");          // ready before it is needed: no flicker at the swap
   const box=mtgEl("div","sf-eat");box.setAttribute("aria-hidden","true");stage.appendChild(box);
   const pct=(v,of)=>(v/of*100)+"%";
-  const carrot=mtgEl("img","sf-eat-carrot");carrot.src=mtgImg("prop_carrot_piece");carrot.alt="";
-  carrot.style.cssText="left:"+pct(E.piece.x,E.W)+";top:"+pct(E.piece.y,E.H)+";width:"+pct(E.piece.w,E.W)+";height:"+pct(E.piece.h,E.H)
-    +";transform-origin:"+pct(E.tip.x-E.piece.x,E.piece.w)+" "+pct(E.tip.y-E.piece.y,E.piece.h);
+  // the carrot as an SVG in sprite pixels, so bites (black circles) and the leaf cut can be masked out of it
+  const CA=E.piece, mid="ce"+tok, ux0=(E.base.x-E.tip.x), uy0=(E.base.y-E.tip.y), L0=Math.hypot(ux0,uy0);
+  const half=(b,sg)=>{const u=[ux0/L0,uy0/L0],p=[-u[1],u[0]],o=[E.tip.x+u[0]*b,E.tip.y+u[1]*b];   // half-plane beyond (sg 1) / below (sg -1) b px up the axis
+    return [[o[0]+p[0]*300,o[1]+p[1]*300],[o[0]+p[0]*300+u[0]*400*sg,o[1]+p[1]*300+u[1]*400*sg],[o[0]-p[0]*300+u[0]*400*sg,o[1]-p[1]*300+u[1]*400*sg],[o[0]-p[0]*300,o[1]-p[1]*300]].map(q=>q.join(",")).join(" ");};
+  const BITES=[[250,378,17],[270,386,17],[291,397,17],[258,400,16],[280,409,16]];   // the wide top, by the chin
+  const pic=`<image href="${mtgImg("prop_carrot_piece")}" x="${CA.x}" y="${CA.y}" width="${CA.w}" height="${CA.h}"/>`;
+  const carrot=document.createElementNS(MTG_SVG,"svg");carrot.setAttribute("class","sf-eat-carrot");carrot.setAttribute("viewBox",`${CA.x} ${CA.y} ${CA.w} ${CA.h}`);
+  carrot.innerHTML=`<defs><mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="${E.W}" height="${E.H}"><rect width="${E.W}" height="${E.H}" fill="white"/>
+      <polygon class="ce-leafcut" points="${half(L0+4,1)}" fill="black" opacity="0"/>${BITES.map(([x,y,r])=>`<circle class="ce-bite" cx="${x}" cy="${y}" r="${r}" fill="black" opacity="0"/>`).join("")}</mask>
+    <clipPath id="${mid}l"><polygon points="${half(L0+4,1)}"/></clipPath></defs>
+    <g mask="url(#${mid})">${pic}</g><g class="ce-leaves" clip-path="url(#${mid}l)" opacity="0">${pic}</g>`;
+  carrot.style.cssText="left:"+pct(CA.x,E.W)+";top:"+pct(CA.y,E.H)+";width:"+pct(CA.w,E.W)+";height:"+pct(CA.h,E.H);
+  const leafCut=carrot.querySelector(".ce-leafcut"),biteEls=[...carrot.querySelectorAll(".ce-bite")],fallingLeaves=carrot.querySelector(".ce-leaves");
   // the face overlay, in sprite pixels: puffing cheeks and a closed, chewing mouth over the open smile
   const face=document.createElementNS(MTG_SVG,"svg");face.setAttribute("class","sf-eat-face");face.setAttribute("viewBox","0 0 "+E.W+" "+E.H);
   face.innerHTML=E.cheeks.map((c,i)=>`<g class="sf-cheek" style="transform-origin:${c.x}px ${c.y}px"><ellipse cx="${c.x}" cy="${c.y}" rx="${i?22:28}" ry="${i?18:21}" fill="${E.fur}"/><ellipse cx="${c.x}" cy="${c.y+2}" rx="${i?15:20}" ry="${i?10:12}" fill="#f7a9a8" opacity=".55"/></g>`).join("")
@@ -230,20 +253,14 @@ function mtgRabbitEat(stage, animal){
     box.style.transform=cs.transform==="none"?"":cs.transform;box.style.transformOrigin=cs.transformOrigin;
     requestAnimationFrame(follow);
   })();
-  // carrot geometry: its axis from tip to leaf base, and the eating direction (tip at the mouth, body down and out)
+  // carrot geometry: its axis from the tip (down by the paws) to the leaf base (up by the chin)
   const ax=E.base.x-E.tip.x,ay=E.base.y-E.tip.y,len=Math.hypot(ax,ay),ux=ax/len,uy=ay/len;
-  const EAT_DIR={x:.42,y:.91},turn=(Math.atan2(EAT_DIR.y,EAT_DIR.x)-Math.atan2(uy,ux))*180/Math.PI;
   const k=()=>animal.offsetWidth/E.W;                                       // sprite px → box px
-  function hold(b){                                                         // the bite edge (b px in from the tip) sits at the mouth
-    const tx=E.mouth.x-b*EAT_DIR.x-E.tip.x,ty=E.mouth.y-b*EAT_DIR.y-E.tip.y;
-    carrot.style.transform=`translate(${tx*k()}px,${ty*k()}px) rotate(${turn}deg)`;
-  }
-  function cut(b){                                                          // keep the part of the carrot beyond b, with a bitten edge
-    const lx=E.tip.x-E.piece.x+ux*b,ly=E.tip.y-E.piece.y+uy*b,px=-uy,py=ux,pts=[];
-    for(let i=-6;i<=6;i++){const dent=(i%2?10:0);pts.push([lx+px*i*12+ux*dent,ly+py*i*12+uy*dent]);}
-    pts.push([lx+px*90+ux*400,ly+py*90+uy*400],[lx-px*90+ux*400,ly-py*90+uy*400]);
-    carrot.style.clipPath="polygon("+pts.map(([x,y])=>pct(x,E.piece.w)+" "+pct(y,E.piece.h)).join(",")+")";
-  }
+  // like the squirrel's acorn, the carrot never leaves the paws: it tips up toward the mouth (about the grip) and
+  // is eaten from the top — the leaves, then five round bites — so the repainted belly behind it never shows
+  const GRIP={x:236,y:442};
+  carrot.style.transformOrigin=pct(GRIP.x-E.piece.x,E.piece.w)+" "+pct(GRIP.y-E.piece.y,E.piece.h);
+  const TIP="rotate(-22deg)",lean=()=>`translate(${-8*k()}px,${-20*k()}px) rotate(-26deg)`;
   let zoom=1;
   const pose=(z,y=0,sx=1,sy=1)=>`translate(-50%,${y}px) scale(${z*sx},${z*sy})`;
   function chew(times){
@@ -261,31 +278,36 @@ function mtgRabbitEat(stage, animal){
       c.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${dx*8}deg)`,opacity:0}],{duration:600+Math.random()*250,easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish=()=>c.remove();
     }
   }
+  async function bite(b){                                                   // lean in, crunch, chew three times
+    carrot.style.transition="transform .15s ease-out";carrot.style.transform=lean();await mtgWait(160,tok);
+    b.setAttribute("opacity","1");muzzle.style.opacity="1";mtgSound("sfx_munch",.42);crumbs();
+    carrot.style.transition="transform .3s ease-out";carrot.style.transform=TIP;
+    await chew(3);muzzle.style.opacity="0";await mtgWait(110,tok);
+  }
   async function eat(){
     if(tok!==_mtgTok)return;
     // step up to the viewer, so the eating is big enough to see
-    zoom=reduced()?1:1.9;animal.style.transformOrigin="50% 100%";
+    zoom=reduced()?1:mtgZoomRoom(animal,1.9);animal.style.transformOrigin="50% 100%";
     animal.style.transition="transform .6s cubic-bezier(.3,1.25,.5,1)";animal.style.transform=pose(zoom);
     await mtgWait(650,tok);animal.style.transition="";
-    // the carrot leaves the picture and becomes its own piece, then rises to the mouth
+    // the carrot becomes its own piece, exactly where it was painted, and tips up toward the mouth
     await bare.decode().catch(()=>{});
     carrot.style.transition="none";carrot.style.transform="none";carrot.style.display="block";animal.src=bare.src;box.classList.add("on");
-    void carrot.offsetWidth;carrot.style.transition="transform .55s cubic-bezier(.3,1.2,.5,1)";
-    hold(-6);await mtgWait(600,tok);
-    for(const b of [36,74,112,len]){
-      hold(b);cut(b);muzzle.style.opacity="1";                              // the bite: mouth closes on it
-      mtgSound("sfx_munch",.42);crumbs();
-      await chew(3);
-      if(b<len){muzzle.style.opacity="0";await mtgWait(120,tok);}         // open again for the next bite
-    }
-    // the leafy top drops; a gulp; hearts; a happy hop
-    carrot.style.transition="transform .7s cubic-bezier(.5,0,.8,.5),opacity .6s .15s";
-    carrot.style.transform+=" translate(0,90px) rotate(40deg)";carrot.style.opacity="0";
-    await chew(2);
+    void carrot.offsetWidth;carrot.style.transition="transform .5s cubic-bezier(.3,1.2,.5,1)";carrot.style.transform=TIP;
+    await mtgWait(550,tok);
+    // the leafy top is nipped off and drops away
+    leafCut.setAttribute("opacity","1");fallingLeaves.setAttribute("opacity","1");
+    if(!reduced())fallingLeaves.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:"translate(30px,170px) rotate(50deg)",opacity:0}],{duration:800,easing:"cubic-bezier(.5,0,.8,.5)",fill:"forwards"});
+    else fallingLeaves.remove();
+    muzzle.style.opacity="1";mtgSound("sfx_munch",.36);await chew(2);muzzle.style.opacity="0";await mtgWait(110,tok);
+    // then round bites from the carrot's wide top, like the squirrel's acorn: most of the carrot stays in the paws
+    for(const b of biteEls) await bite(b);
+    // the nibbled carrot settles back in the paws; a gulp; hearts; a happy hop
+    carrot.style.transition="transform .45s ease-in-out";carrot.style.transform="none";
     if(!reduced())animal.animate([{transform:pose(zoom)},{transform:pose(zoom,2,.98,1.03)},{transform:pose(zoom)}],{duration:320});
-    await mtgWait(320,tok);muzzle.style.opacity="0";
+    await mtgWait(420,tok);
     for(let i=0;i<3;i++){
-      const h=mtgEl("span","sf-heart","♥");h.style.left=(parseFloat(animal.style.left)+(i-1)*30)+"px";h.style.top=(animal.offsetTop-animal.offsetHeight*(zoom-1)+20)+"px";
+      const h=mtgEl("span","sf-heart","♥");h.style.left=(parseFloat(animal.style.left)+(i-1)*30)+"px";h.style.top=(animal.offsetTop-animal.offsetHeight*(zoom-1)+32)+"px";
       h.style.animationDelay=(i*140)+"ms";animal.parentNode.appendChild(h);setTimeout(()=>h.remove(),1700);
     }
     if(!reduced())await animal.animate([{transform:pose(zoom)},{transform:pose(zoom,4,1.04,.94),offset:.18},{transform:pose(zoom,-34,.96,1.05),offset:.55},{transform:pose(zoom,2,1.05,.95),offset:.85},{transform:pose(zoom)}],{duration:700,easing:"ease-out"}).finished.catch(()=>{});
@@ -403,13 +425,15 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
   // the pond picture is anchored to the bottom at 125% height (mtg_styles.css), so its bank sits at 40%:
   // the pads ride the water just below it, clear of Swifty and the → button in the frame's bottom corners
   const HORIZON = VIEW_H * .4, FEET_Y = Math.round(HORIZON + 70);
-  const span = d.hi - d.lo, START_SPACE = 84, END_SPACE = 118;
+  const span = d.hi - d.lo, START_SPACE = 84, END_SPACE = d.camera ? 178 : 142   /* room for the meeting leaf, which opens to the right */;
   const U = d.camera ? 118 : (VIEW_W - START_SPACE - END_SPACE) / span;
   const WORLD_W = d.camera ? START_SPACE + span * U + END_SPACE : VIEW_W;
   const X = n => START_SPACE + (n - d.lo) * U;
   const PW = Math.min(U * .97, 116), PH = PW * .46;                 // one pad size for every number (the lily seen at an angle)
   const FW = PW * .93, FH = FW * 813 / 1024;                         // toes to toes, टप्पू fits on one leaf (the sprite is 95% frog)
-  const SIDE = FW * .47;                                             // the two frogs share the last pad, side by side
+  const SIDE = FW * .52;                                             // the two frogs share the last pad, side by side with a gap
+  // the meeting leaf opens out to the RIGHT only (its left edge stays put, so it never covers the leaf before it)
+  const MEET_W = 2 * SIDE + FW * 1.02, MEET_C = X(d.hi) - PW / 2 + MEET_W / 2;
   const NUM_Y = FEET_Y + PH / 2 + 12;
   const LILY = mtgImg("prop_lily");
   const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -512,15 +536,15 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
   }
   function makeRoom(){
     // the last leaf opens out wide (not tall, so its number stays clear below) to hold both frogs side by side
-    const home = stones[d.hi], w = 2 * (SIDE + FW * .45), h = PH * 1.25;
-    home.classList.add("home"); home.style.width = w + "px"; home.style.height = h + "px"; home.style.top = (FEET_Y - h * .5) + "px";
+    const home = stones[d.hi], w = MEET_W, h = PH * 1.25;
+    home.classList.add("home"); home.style.left = MEET_C + "px"; home.style.width = w + "px"; home.style.height = h + "px"; home.style.top = (FEET_Y - h * .5) + "px";
     nums[d.hi].classList.add("home");
-    friend.classList.add("scoot"); friend.style.left = (X(d.hi) + SIDE) + "px";
+    friend.classList.add("scoot"); friend.style.left = (MEET_C + SIDE) + "px";
   }
   async function jump(a, b){
     clearLit(); dot.classList.remove("show");
     if(d.camera) await rangeCamera(a, b, 420);
-    const meet = b === d.hi, to = meet ? X(b) - SIDE : X(b);
+    const meet = b === d.hi, to = meet ? MEET_C - SIDE : X(b);
     // a longer jump arcs higher (a quarter of its length), never so high that टप्पू reaches the heading
     const lift = Math.max(52, Math.min((X(b) - X(a)) * .3, FEET_Y - FH - 78));
     mark(a); // Keep the starting endpoint visible alongside every completed landing.
@@ -772,27 +796,84 @@ function mtgSquirrelActor(){
     <clipPath id="${id}body"><path clip-rule="evenodd" d="M0 0H1536V1024H0Z ${tail} ${nut}"/></clipPath>
     <clipPath id="${id}nut"><path d="${nut}"/></clipPath>
     <radialGradient id="${id}belly" cx="66%" cy="70%" r="72%"><stop offset="0" stop-color="#ffe3af"/><stop offset=".58" stop-color="#ffdaa0"/><stop offset="1" stop-color="#eb8a36"/></radialGradient>
-    <mask id="${id}bites" maskUnits="userSpaceOnUse" x="0" y="0" width="1536" height="1024"><rect width="1536" height="1024" fill="white"/><circle class="sq-bite sq-bite-1" cx="1042" cy="441" r="25" fill="black"/><circle class="sq-bite sq-bite-2" cx="1020" cy="469" r="28" fill="black"/><circle class="sq-bite sq-bite-3" cx="992" cy="488" r="30" fill="black"/></mask>
+    <mask id="${id}bites" maskUnits="userSpaceOnUse" x="0" y="0" width="1536" height="1024"><rect width="1536" height="1024" fill="white"/>${[[932,470,30],[912,498,30],[958,488,32],[925,526,32],[950,512,34]].map(([x,y,r])=>`<circle class="sq-bite" cx="${x}" cy="${y}" r="${r}" fill="black"/>`).join("")}</mask>
   </defs><g class="sq-tail" clip-path="url(#${id}tail)">${pic}</g>
   <g clip-path="url(#${id}nut)"><ellipse cx="920" cy="615" rx="179" ry="149" fill="url(#${id}belly)"/></g>
   <g class="sq-body" clip-path="url(#${id}body)">${pic}</g>
   <g class="sq-food-motion"><g clip-path="url(#${id}nut)" mask="url(#${id}bites)">${pic}</g></g>
-  <g class="sq-crumbs" fill="#bf833f"><circle cx="942" cy="434" r="5"/><circle cx="954" cy="439" r="4"/><circle cx="933" cy="438" r="4"/></g></svg>`;
+  <radialGradient id="${id}puff"><stop offset="0" stop-color="#fca878"/><stop offset=".6" stop-color="#fdc493"/><stop offset="1" stop-color="#fed5a7" stop-opacity="0"/></radialGradient>
+  <g class="sq-face"><g class="sq-cheek" style="transform-origin:800px 418px"><ellipse cx="800" cy="418" rx="44" ry="32" fill="url(#${id}puff)"/></g>
+    <g class="sq-cheek" style="transform-origin:1042px 352px"><ellipse cx="1042" cy="352" rx="34" ry="28" fill="url(#${id}puff)"/></g>
+    <g class="sq-muzzle"><ellipse cx="938" cy="404" rx="34" ry="24" fill="#fed5a7"/><path class="sq-chew-line" d="M918,400 q10,10 20,0 q10,10 20,0" fill="none" stroke="#8a4a2b" stroke-width="6" stroke-linecap="round"/></g></g>
+  <g class="sq-crumbs"></g></svg>`;
   return a;
 }
-async function mtgSquirrelSwish(a,tok){
+/* a little happy shake of the whole squirrel on each landing (the tail is never moved on its own: that opened a gap) */
+async function mtgSquirrelShake(a,tok){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  a.classList.add("tail-swish");try{await mtgWait(1000,tok);}finally{a.classList.remove("tail-swish");}
+  const rig=a.querySelector(".sf-squirrel-rig");
+  await rig.animate([{transform:"rotate(0) scale(1,1)"},{transform:"rotate(-3deg) scale(1.03,.96)",offset:.15},{transform:"rotate(3deg) scale(.98,1.02)",offset:.35},
+    {transform:"rotate(-2deg) scale(1.01,.99)",offset:.55},{transform:"rotate(1.5deg)",offset:.75},{transform:"rotate(0) scale(1,1)"}],{duration:620,easing:"ease-out"}).finished.catch(()=>{});
+  mtgAlive(tok);
 }
+/* the acorn, eaten: the squirrel steps up to the viewer (×1.9) and lifts the acorn (with its paws) to its mouth;
+   five bites, each a lean-in crunch with crumbs, then three chews — the mouth working, cheeks puffing, head bobbing;
+   then the acorn comes down, a happy shake and hearts. The page moves on after this. */
 async function mtgSquirrelEat(a,tok){
-  mtgAlive(tok);a.classList.add("nut-eating");a.setAttribute("aria-label","Squirrel nibbling its nut");
-  try{await mtgWait(matchMedia('(prefers-reduced-motion: reduce)').matches?600:3000,tok);}finally{a.classList.remove("nut-eating");}
+  mtgAlive(tok);a.setAttribute("aria-label","Squirrel eating its acorn");
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,z=reduced?1:mtgZoomRoom(a,1.9);
+  const food=a.querySelector(".sq-food-motion"),bites=[...a.querySelectorAll(".sq-bite")],face=a.querySelector(".sq-face"),
+    cheeks=[...a.querySelectorAll(".sq-cheek")],line=a.querySelector(".sq-chew-line"),crumbs=a.querySelector(".sq-crumbs");
+  const pose=(y=0,sx=1,sy=1)=>`translate(-50%,${y}px) scale(${z*sx},${z*sy})`;
+  const UP="translate(-4px,-10px) rotate(-3deg)",IN="translate(0,-17px) rotate(-2deg)";   // small tips toward the mouth: a real lift bares the layer cut under the paws
+  a.style.transformOrigin="50% 100%";a.style.transition="transform .6s cubic-bezier(.3,1.25,.5,1)";a.style.transform=pose();
+  await mtgWait(650,tok);a.style.transition="";
+  food.style.transition="transform .5s cubic-bezier(.3,1.2,.5,1)";food.style.transform=UP;await mtgWait(560,tok);
+  const chew=async n=>{
+    if(reduced)return mtgWait(250*n,tok);
+    const frames=[];for(let i=0;i<=n*2;i++)frames.push({transform:i%2?pose(1.5,1.015,.98):pose()});
+    a.animate(frames,{duration:250*n,easing:"ease-in-out"});
+    line.animate([{transform:"translateY(0)"},{transform:"translateY(6px)"},{transform:"translateY(0)"}],{duration:250,iterations:n});
+    cheeks.forEach((c,i)=>c.animate([{transform:"scale(1)"},{transform:"scale(1.18)"},{transform:"scale(1)"}],{duration:250,iterations:n,delay:i*60}));
+    await mtgWait(250*n,tok);
+  };
+  const crumb=()=>{
+    for(let i=0;i<5;i++){
+      const c=document.createElementNS(MTG_SVG,"circle");c.setAttribute("cx",930+Math.random()*24);c.setAttribute("cy",430);c.setAttribute("r",5+Math.random()*4);
+      c.setAttribute("fill",i%2?"#a8652e":"#d99a4e");crumbs.appendChild(c);
+      const dx=(Math.random()*2-1)*50,dy=60+Math.random()*80;
+      c.animate([{transform:"translate(0,0)",opacity:1},{transform:`translate(${dx}px,${dy}px)`,opacity:0}],{duration:650+Math.random()*250,easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish=()=>c.remove();
+    }
+  };
+  face.classList.add("on");
+  for(const b of bites){
+    food.style.transition="transform .14s ease-out";food.style.transform=IN;await mtgWait(150,tok);   // lean in…
+    b.style.opacity="1";face.classList.add("chewing");mtgSound("sfx_munch",.42);crumb();              // …crunch
+    food.style.transition="transform .3s ease-out";food.style.transform=UP;
+    await chew(3);
+    face.classList.remove("chewing");await mtgWait(110,tok);
+  }
+  face.classList.add("chewing");await chew(2);face.classList.remove("chewing");
+  food.style.transition="transform .5s ease-in-out";food.style.transform="";face.classList.remove("on");
+  await mtgWait(420,tok);
+  for(let i=0;i<3;i++){
+    const h=mtgEl("span","sf-heart","♥");h.style.left=(parseFloat(a.style.left)+(i-1)*30)+"px";h.style.top=(a.offsetTop-a.offsetHeight*(z-1)+28)+"px";
+    h.style.animationDelay=(i*140)+"ms";a.parentNode.appendChild(h);setTimeout(()=>h.remove(),1700);
+  }
+  await mtgSquirrelShake(a,tok);await mtgWait(500,tok);
 }
 
 SlideModules.SEQ_FILL = { mount(host, slide){
   const d = slide.data, tok = mtgToken();
   state.ownsAudio = true;
   host.classList.add("mtg-sequence-center");
+  if(slide.id==="G7"){
+    host.classList.add("sf-earthworm-garden");
+    const decor=mtgEl("img","sf-earthworm-garden-edges");
+    decor.src="assets/Images/prop_earthworm_garden_edges_v1.webp";
+    decor.alt="";decor.setAttribute("aria-hidden","true");decor.draggable=false;
+    host.appendChild(decor);
+  }
   if(slide.id==="G6"){
     host.classList.add("sf-squirrel-woodland");
     const decor=mtgEl("img","sf-squirrel-woodland-edges");
@@ -833,7 +914,7 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   function activate(){ boxes.forEach(b => b.classList.remove("active")); if(bi < blanks.length) boxes[blanks[bi]].classList.add("active"); }
   const worm = /earthworm/.test(d.animal); if(worm) animal.classList.add("sf-worm", "idle");   // crawls, and breathes while it waits
   const bunny = /rabbit/.test(d.animal), carrot = /carrot_hold/.test(d.animal) ? mtgRabbitEat(stage, animal) : null;   // eats its carrot at the end
-  async function hopTo(i){ const x1 = boxX(animalAt), x2 = boxX(i); if(slide.id==="G4") await mtgGrasshopperFlight(animal,x1,x2); else if(worm) await mtgCrawl(animal,x1,x2); else if(bunny) await mtgBunnyHop(animal,x1,x2); else await mtgHop(animal, x1, x2, 44, 650); animalAt = i; if(squirrel) await mtgSquirrelSwish(animal,tok); }
+  async function hopTo(i){ const x1 = boxX(animalAt), x2 = boxX(i); if(slide.id==="G4") await mtgGrasshopperFlight(animal,x1,x2); else if(worm) await mtgCrawl(animal,x1,x2); else if(bunny || squirrel) await mtgBunnyHop(animal,x1,x2); else await mtgHop(animal, x1, x2, 44, 650); animalAt = i; if(squirrel) await mtgSquirrelShake(animal,tok); }
   const playQ = async()=>{ for(const c of d.q){ mtgAlive(tok); if(c.reveal_blank) boxes.forEach(b => b.classList.remove("hidden")); await mtgSay(c.vo, tok); } };
   state.replayAudio = ()=>{ if(busy || bi >= blanks.length) return; busy = true; opts.enable(false); mtgRun(async()=>{ await playQ(); busy = false; opts.enable(true); }); };
 

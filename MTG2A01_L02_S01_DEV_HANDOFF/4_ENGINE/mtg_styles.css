@@ -597,3 +597,23 @@ body.mtg-game{background:#55559a url(assets/Images/sc_space_playful.svg) center/
 .nut-eating .sq-crumbs{animation:sqCrumbs .5s ease-out .6s 4;}
 @keyframes sqCrumbs{0%{opacity:0;transform:translate(0,0);}20%{opacity:1;}100%{opacity:0;transform:translate(8px,45px);}}
 @media(prefers-reduced-motion:reduce){.tail-swish .sq-tail,.nut-eating .sq-food-motion,.nut-eating .sq-body,.nut-eating .sq-bite,.nut-eating .sq-crumbs{animation:none;}.nut-eating .sq-crumbs{opacity:0;}}
+/* G6 squirrel: the tail no longer swings (it opened a gap); a whole-body shake instead. Eating is driven by
+   mtgSquirrelEat: the bites appear one by one, the chewing face (closed mouth + puffing cheeks) shows while chewing */
+.tail-swish .sq-tail{animation:none;}
+.sf-squirrel-rig{transform-origin:55% 100%;}
+.sq-bite{opacity:0;}
+.sq-food-motion{transform-box:view-box;transform-origin:960px 600px;}
+.sq-face .sq-cheek,.sq-face .sq-muzzle{opacity:0;transition:opacity .08s;}
+.sq-face.on .sq-cheek{opacity:1;}
+.sq-face.chewing .sq-muzzle{opacity:1;}
+.sq-cheek,.sq-chew-line{transform-box:fill-box;}
+.sq-cheek{transform-box:view-box;}
+.sq-crumbs circle{transform-box:fill-box;}
+.sq-crumbs{opacity:1;}
+
+/* Page 10: soil, mushroom, fallen leaf and sprout sit outside the activity. */
+.sf-earthworm-garden{position:relative;isolation:isolate;}
+.sf-earthworm-garden-edges{position:absolute;inset:0 -130px -70px;width:calc(100% + 260px);height:calc(100% + 70px);object-fit:fill;pointer-events:none;user-select:none;z-index:-1;}
+.sf-eat-carrot{overflow:visible;}
+.sf-eat-carrot .ce-leaves{transform-box:fill-box;transform-origin:50% 100%;}
+.br-rock.home{transition:left .45s cubic-bezier(.3,1.4,.5,1),width .45s cubic-bezier(.3,1.4,.5,1),height .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1);}

@@ -504,9 +504,14 @@ def assets(html, card):
             src, dst = os.path.join(interaction, f), os.path.join(aud, f)
             if _stale(src, dst):
                 shutil.copy2(src, dst)
+    # a file the build does not know is never deleted: it may be one the user dropped in (it happened with a
+    # water splash) — it is moved to 1_SPEC/audio_user_src/ and reported
+    keep = os.path.join(HERE, "audio_user_src")
     for f in os.listdir(aud):
         if f not in want:
-            os.remove(os.path.join(aud, f))
+            os.makedirs(keep, exist_ok=True)
+            shutil.move(os.path.join(aud, f), os.path.join(keep, f))
+            print(f"  !!  {f} is not part of the lesson: moved to 1_SPEC/audio_user_src/ (not deleted)")
     keyed = os.path.join(HERE, "art_keyed")
     for f in os.listdir(keyed):
         src = os.path.join(keyed, f)

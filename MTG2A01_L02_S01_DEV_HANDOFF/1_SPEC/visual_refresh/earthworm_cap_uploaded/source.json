@@ -1,0 +1,14 @@
+{
+  "source": "Exact user-uploaded blue-cap earthworm image",
+  "processing": "Cropped transparent margins and encoded lossless WebP; no redraw",
+  "crop": [
+    385,
+    100,
+    1435,
+    746
+  ],
+  "asset": "MTG2A01_L02_S01_DEV_HANDOFF\\1_SPEC\\art_keyed\\lesson_earthworm_cute.webp",
+  "used_by": [
+    "G7"
+  ]
+}

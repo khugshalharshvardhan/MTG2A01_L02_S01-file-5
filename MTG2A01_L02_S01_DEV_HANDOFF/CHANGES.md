@@ -271,3 +271,29 @@ Walk: 93 pass · 0 FAIL.
   - **Split art:** `1_SPEC/make_rabbit_eat.py` splits the picture into `lesson_rabbit_nocarrot` (same rabbit, carrot painted out: blur-matched belly fur, the right side closed with an outline, paws untouched) and `prop_carrot_piece` (the carrot alone, the paw gaps refilled with its own orange).
   - **Eating (`mtgRabbitEat`):** when the last blank is right, the rabbit steps up to the viewer (×1.9). The carrot becomes its own piece and rises to the mouth, then goes in four bites. Each bite is a crunch (`sfx_munch`) with crumbs, the mouth closing on it, and three chews with the mouth working, cheeks puffing and the head bobbing. The leafy top then drops, he gulps, hearts float up and he does a happy hop. Only then does the page move on (about 6 s).
   - The R7-14 drawn-carrot code (`mtgCarrot`) is gone; `mtgBunnyHop` stays.
+- **R7-16:** G6 (page 9), the squirrel (the user's acorn-holding art and rig, added by the other session at 09:51):
+  - **Tail:** the tail no longer swings on its own. It is a separate cut of the same picture, so swinging it opened a white gap. On each landing the whole squirrel gives a little happy shake instead (`mtgSquirrelShake`).
+  - **Hop:** it hops with the rabbit's crouch-stretch-squash bound (`mtgBunnyHop`).
+  - **Eating (`mtgSquirrelEat`):** it steps up to the viewer (×1.9) and tips the acorn (with its paws) toward its mouth. It takes five bites from the acorn's upper-left, each a lean-in crunch (`sfx_munch`) with crumbs, then three chews: a closed chewing mouth over the smile, cheeks puffing, head bobbing. It finishes with two more chews, the acorn settling back, hearts and a happy shake. Only then does the page move on (about 8 s).
+  - The acorn only tips (about 10 px) rather than lifting high, because a big lift bared the rig's cut under the paws. The bites stay on the side facing the chest.
+- **R7-17:** G5's rabbit now eats about half the carrot, as the squirrel does with its acorn. Eating the whole carrot uncovered the repainted belly behind it, which looked like a carrot-shaped shadow.
+  - **Eating:** the carrot never leaves the paws. It tips up toward the mouth (about the grip point), the leafy top is nipped off and falls, then five round bites come out of the wide top by the chin. Each bite is a lean-in crunch with crumbs, then three chews (closed chewing mouth, puffing cheeks, head bob). The nibbled carrot then settles back in the paws, followed by a gulp, hearts and a happy hop.
+  - **Carrot as SVG:** the carrot is now an SVG in sprite pixels, so the bites and the leaf cut are mask shapes.
+  - **Neck edge:** `make_rabbit_eat.py` now runs the rabbit's right edge where the leaves used to cover it as a neck curve bowing in under the cheek, with an outline and soft shading. The straight pale column there is gone.
+
+## ROUND 8 (user, 2026-12-02)
+- **R8-1 (meeting leaf):** the meeting leaf no longer overlaps the leaf before it. It now opens out to the right only: its left edge stays where it was, so the gap to leaf 9 / 29 / 49 is the same as between any two leaves. The two frogs stand side by side on it with a small gap, no overlap. There is more room at the end of the pond (`END_SPACE` 142, or 178 on camera screens).
+- **R8-2 (water splash):** the user's water splash (`universfield-water-splash-229315.mp3`) now plays each time टप्पू lands on a new lily pad on pages 1–3 (`sfx_water_splash`, trimmed to 1.05 s, replacing `sfx_water_land`).
+  - The copy the user put in `3_BUILD/assets/Audio` was deleted by a rebuild, because the build removed files it didn't know. The original was recovered from Downloads and kept in `1_SPEC/audio_user_src/`.
+  - **The build no longer deletes unknown audio.** It moves such files to `1_SPEC/audio_user_src/` and reports them.
+- **R8-3 (rabbit ears):** the rabbit has both ears down everywhere it appears: G5 (waiting, hopping, eating, the hint popup) and the space game (menu card, pods, ground). `1_SPEC/make_rabbit_ears.py`:
+  - removes the standing ear above the line of the head;
+  - repaints the ear's base as head fur and draws the head outline;
+  - for the helmet rabbit, rebuilds the glass and rim from the fitted helmet circle (centre 388.6, 356.3, r 301);
+  - seats a mirror copy of the flopped ear on the left.
+  Originals are kept as `1_SPEC/art_user_src/*_ears_up.webp`. `make_rabbit_eat.py` was re-run on the new picture.
+- **R8-4 (frog jump):**
+  - **What was wrong:** the tilt snapped to −12° the instant टप्पू left the pad and from +12° back to 0° the instant he landed. The legs-out frame swapped in at take-off and out at landing, so the long legs flashed down into the water and popped back. That frame also pivoted about a different point (90% of the height instead of the feet).
+  - **Fix:** the tilt now eases (nose up rising, level at the top, nose down falling, level at both ends), with at most 2.2° change per frame. The legs-out frame cross-fades in only once he's high enough for the legs to clear the pad, and out before landing. Both frames pivot at his feet.
+Walk: 93 pass · 0 FAIL.
+- **R8-5:** pages 8 and 9: when the rabbit / squirrel steps up to eat, it no longer grows out of the frame. The fixed ×1.9 pushed its head and the hearts past the top of the activity area (`.slide-stage` hides overflow), which cut them off. `mtgZoomRoom` now measures, at that moment, how much room there is between the animal's feet and the top of the frame, keeps 70 px for the hearts and the happy hop, and grows only that far (about ×1.3 at the standard window, never more than ×1.9). The hearts start 12 px lower. Measured: the animal stays 21–24 screen px inside the frame at its biggest.
