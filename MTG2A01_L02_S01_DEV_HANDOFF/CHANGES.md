@@ -297,3 +297,15 @@ Walk: 93 pass · 0 FAIL.
   - **Fix:** the tilt now eases (nose up rising, level at the top, nose down falling, level at both ends), with at most 2.2° change per frame. The legs-out frame cross-fades in only once he's high enough for the legs to clear the pad, and out before landing. Both frames pivot at his feet.
 Walk: 93 pass · 0 FAIL.
 - **R8-5:** pages 8 and 9: when the rabbit / squirrel steps up to eat, it no longer grows out of the frame. The fixed ×1.9 pushed its head and the hearts past the top of the activity area (`.slide-stage` hides overflow), which cut them off. `mtgZoomRoom` now measures, at that moment, how much room there is between the animal's feet and the top of the frame, keeps 70 px for the hearts and the happy hop, and grows only that far (about ×1.3 at the standard window, never more than ×1.9). The hearts start 12 px lower. Measured: the animal stays 21–24 screen px inside the frame at its biggest.
+- **R8-6:** page 11, the space game:
+  - **Menu cards:** no play button and no 2 / 5 / 10 corner number; the whole card is the button. Each card's rocket hovers gently on a flickering flame.
+  - **Headings:** both ★ are gone from «अंतरिक्ष की सैर» and from every game heading.
+  - **Skies:** each screen has its own sky and ground (`1_SPEC/make_space_themes.py` → `sc_space_{menu,l2,l5,l10}.svg`), cross-fading as you enter a game: the menu keeps the violet sky; 2s is a deep-blue sky over red Mars ground, 5s a plum sky over cream dunes, 10s a teal sky over golden hills.
+  - **Planets:** the top-left planet is now its own animated element, one per screen: the menu's ringed pink planet, Mars (slowly turning), Jupiter (its bands drifting) and Saturn (ringed). Each floats and tilts gently and rises in when its screen opens.
+  - **Stars:** thirty twinkling stars across the sky on every screen, plus a shooting star every few seconds. All of this is still under reduced motion.
+Walk: 93 pass · 0 FAIL.
+- **R8-7:** the game planets no longer show two colours.
+  - **Jupiter:** its drifting band layer was only one planet-width wide, so as it drifted its end crossed the disc and half the planet showed the sky. The bands are now far wider than the planet, so the disc is always fully banded.
+  - **Mars:** it turned as a whole, so its light side and ice cap went round the disc. Now the shading and cap stay fixed and only the craters drift across, as a seamless repeat.
+  - **Saturn:** it doesn't drift or turn, so it was never affected.
+  - Checked at five points through each animation cycle: every disc is one even colour throughout.

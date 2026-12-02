@@ -1045,6 +1045,42 @@ const mtgSpaceMusic = {
     if(!this.want && this.vol < .004){ this.el.pause(); clearInterval(this.timer); this.timer = 0; }
   }
 };
+/* The space game's scenery: a sky per screen (menu, 2s, 5s, 10s — art_keyed/sc_space_*.svg, cross-faded), a planet
+   per screen floating in the top-left corner (the menu's ringed pink planet, Mars, Jupiter, Saturn), twinkling stars
+   and now and then a shooting star. */
+const MTG_SPACE_THEMES = ["menu", "l2", "l5", "l10"];
+const MTG_PLANETS = {
+  menu: `<defs><linearGradient id="plP"><stop stop-color="#f9c6e6"/><stop offset="1" stop-color="#b391db"/></linearGradient></defs>
+    <g transform="rotate(-24)"><circle r="74" fill="url(#plP)"/><path d="M-65-30q65 35 130 0M-73 3q73 35 146 0M-62 39q62 23 124 0" fill="none" stroke="#f6d2f1" stroke-width="7" opacity=".4"/>
+    <ellipse rx="112" ry="24" fill="none" stroke="#ddc6ff" stroke-width="13" transform="rotate(-8)"/></g>`,
+  l2: `<defs><radialGradient id="plM" cx="35%" cy="30%"><stop stop-color="#ffb38a"/><stop offset=".6" stop-color="#e0643a"/><stop offset="1" stop-color="#9c3420"/></radialGradient><clipPath id="plMc"><circle r="72"/></clipPath></defs>
+    <circle r="72" fill="url(#plM)"/>
+    <g clip-path="url(#plMc)"><g class="pl-craters" fill="#b84a2a" opacity=".5">${[-144,0,144].map(o=>`<circle cx="${o-24}" cy="-12" r="14"/><circle cx="${o+22}" cy="20" r="10"/><circle cx="${o-8}" cy="36" r="7"/><circle cx="${o+40}" cy="-28" r="6"/><circle cx="${o+60}" cy="8" r="9"/>`).join("")}</g></g>
+    <path d="M-38-58q38-18 76 0q-38 10-76 0Z" fill="#fff2ea" opacity=".85"/>`,
+  l5: `<defs><clipPath id="plJc"><circle r="84"/></clipPath><radialGradient id="plJs" cx="35%" cy="30%"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#5a2b14" stop-opacity=".35"/></radialGradient></defs>
+    <g clip-path="url(#plJc)"><g class="pl-bands">   <!-- bands far wider than the planet: the drift never shows their end (it used to bare half the disc) --><rect x="-800" y="-84" width="1600" height="168" fill="#f3d7a8"/>
+    ${[["#d89a62",-62,14],["#e9c08c",-40,10],["#c47a45",-18,16],["#f6dcb2",4,10],["#cf8a55",18,14],["#e5b37e",38,10],["#b86e3d",56,14]].map(([c,y,h])=>`<rect x="-800" y="${y}" width="1600" height="${h}" fill="${c}"/>`).join("")}
+    <ellipse cx="26" cy="30" rx="20" ry="11" fill="#c8513a" stroke="#f0b190" stroke-width="3"/><ellipse cx="286" cy="30" rx="20" ry="11" fill="#c8513a" stroke="#f0b190" stroke-width="3"/><ellipse cx="-234" cy="30" rx="20" ry="11" fill="#c8513a" stroke="#f0b190" stroke-width="3"/></g>
+    <circle r="84" fill="url(#plJs)"/></g>`,
+  l10: `<defs><radialGradient id="plS" cx="35%" cy="30%"><stop stop-color="#fff0b8"/><stop offset=".6" stop-color="#e6c066"/><stop offset="1" stop-color="#b68a3a"/></radialGradient></defs>
+    <g transform="rotate(-16)"><ellipse rx="128" ry="30" fill="none" stroke="#f1dfa2" stroke-width="16" opacity=".9"/><ellipse rx="128" ry="30" fill="none" stroke="#caa860" stroke-width="3"/>
+    <circle r="62" fill="url(#plS)"/><path d="M-58-18q58 12 116 0M-61 6q61 12 122 0M-54 30q54 10 108 0" fill="none" stroke="#c9a253" stroke-width="6" opacity=".45"/>
+    <path d="M-128 0a128 30 0 0 0 256 0" fill="none" stroke="#f1dfa2" stroke-width="16" opacity=".95"/><path d="M-128 0a128 30 0 0 0 256 0" fill="none" stroke="#caa860" stroke-width="3"/></g>`,
+};
+function mtgSpaceDecor(universe){
+  const pl = mtgEl("div", "sp-planets");
+  MTG_SPACE_THEMES.forEach(k => { const w = mtgEl("div", "sp-planet"); w.dataset.k = k;
+    w.innerHTML = `<svg viewBox="-140 -140 280 280">${MTG_PLANETS[k]}</svg>`; pl.appendChild(w); });
+  universe.appendChild(pl);
+  const stars = mtgEl("div", "sp-twinkles");
+  for(let i = 0; i < 30; i++){
+    const t = mtgEl("i", "sp-tw" + (i % 5 ? "" : " big"));
+    t.style.cssText = `left:${(i * 37.3) % 100}%;top:${4 + ((i * 53.7) % 62)}%;animation-duration:${1.8 + (i % 7) * .35}s;animation-delay:${-(i * .41) % 3}s`;
+    stars.appendChild(t);
+  }
+  ["a","b"].forEach(k => stars.appendChild(mtgEl("i", "sp-shoot " + k)));
+  universe.appendChild(stars);
+}
 SlideModules.SPACE_PODS = { mount(host, slide){
   const g = slide.data, tok = mtgToken();
   state.ownsAudio = true;
@@ -1054,7 +1090,8 @@ SlideModules.SPACE_PODS = { mount(host, slide){
   const root = mtgEl("div", "sp-root"); $("stage").appendChild(root);
   const done = new Set();
   let narrationBusy=false,levelRunning=false,travel=0,introDone=false;
-  const universe=mtgEl('div','sp-universe','<div class="sp-cosmos"></div><div class="sp-rails"></div>');
+  const universe=mtgEl('div','sp-universe','<div class="sp-cosmos">'+MTG_SPACE_THEMES.map(k=>'<div class="sp-sky" data-k="'+k+'"></div>').join('')+'</div><div class="sp-rails"></div>');
+  mtgSpaceDecor(universe);universe.dataset.theme='menu';
   universe.setAttribute('aria-hidden','true');document.body.prepend(universe);
   let scene = mtgEl("div", "sp-scene");root.appendChild(scene);
   const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1121,21 +1158,19 @@ SlideModules.SPACE_PODS = { mount(host, slide){
     }, g.inactivity_ms);
   }
   function menu(){
-    levelRunning=false;root.removeAttribute('data-step');root.dataset.playable='false';
+    levelRunning=false;root.removeAttribute('data-step');universe.dataset.theme='menu';root.dataset.playable='false';
     scene.innerHTML = "";menuNudges = 0;
-    scene.appendChild(mtgEl("div", "sp-title big", "★ " + g.title + " ★"));
+    scene.appendChild(mtgEl("div", "sp-title big", g.title));
     const row = mtgEl("div", "sp-menu");
     g.levels.forEach((L, i)=>{
       const c = mtgEl("button", "sp-card c" + i + (done.has(i) ? " done" : "")); c.type = "button";
       c.style.setProperty("--i", i);
       c.disabled=done.has(i);c.setAttribute('aria-label',L.label+(done.has(i)?', पूर्ण':', शुरू करें'));
-      c.appendChild(mtgEl('div','sp-mission-step',String(L.step)));
       const art = mtgEl("div", "sp-card-art");
       const pod = mtgEl("img", "sp-card-pod"); pod.src = 'assets/Images/spaceport_pod.svg';pod.alt='';
-      art.appendChild(rider(L.cast, "sp-card-animal")); art.appendChild(pod);
+      art.appendChild(rider(L.cast, "sp-card-animal")); art.appendChild(pod); art.appendChild(mtgEl("span", "sp-card-flame"));   // the rocket hovers on a little flame
       c.appendChild(art);
       c.appendChild(mtgEl("div", "sp-card-lbl", L.label));
-      c.appendChild(mtgEl("div", "sp-card-play", done.has(i) ? "✔" : "▶"));
       if(done.has(i)) c.appendChild(mtgEl("div", "sp-card-badge", "★"));
       c.onclick = ()=>{ if(done.has(i)||levelRunning || tok !== _mtgTok) return;levelRunning=true;clearTimeout(menuIdle);sfxTap();mtgSound('sfx_space_ready',.18);runLevel(i); };
       row.appendChild(c);
@@ -1390,7 +1425,8 @@ SlideModules.SPACE_PODS = { mount(host, slide){
   async function runLevel(i){
     const L = g.levels[i];
     scene.innerHTML='';
-    const heading=mtgEl('div','sp-title sp-fixed-title','★ '+L.label+' ★');root.appendChild(heading);
+    const heading=mtgEl('div','sp-title sp-fixed-title',L.label);root.appendChild(heading);
+    universe.dataset.theme='l'+L.step;                                     // this game's own sky and planet
     const world=mtgEl('div','sp-world');root.appendChild(world);
     const docks=L.rounds.map((_,r)=>createDock(L,r,world));
     try{

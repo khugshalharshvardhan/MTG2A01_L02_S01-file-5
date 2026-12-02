@@ -617,3 +617,45 @@ body.mtg-game{background:#55559a url(assets/Images/sc_space_playful.svg) center/
 .sf-eat-carrot{overflow:visible;}
 .sf-eat-carrot .ce-leaves{transform-box:fill-box;transform-origin:50% 100%;}
 .br-rock.home{transition:left .45s cubic-bezier(.3,1.4,.5,1),width .45s cubic-bezier(.3,1.4,.5,1),height .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1);}
+
+/* ===== Space game scenery (user, 2026-12-02): a sky and a planet per screen, twinkling stars, shooting stars ===== */
+body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cover no-repeat;}
+.sp-cosmos{background:none!important;}
+.sp-sky{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s ease;}
+.sp-sky[data-k="menu"]{background-image:url(assets/Images/sc_space_menu.svg);}
+.sp-sky[data-k="l2"]{background-image:url(assets/Images/sc_space_l2.svg);}
+.sp-sky[data-k="l5"]{background-image:url(assets/Images/sc_space_l5.svg);}
+.sp-sky[data-k="l10"]{background-image:url(assets/Images/sc_space_l10.svg);}
+.sp-universe[data-theme="menu"] .sp-sky[data-k="menu"],.sp-universe[data-theme="l2"] .sp-sky[data-k="l2"],
+.sp-universe[data-theme="l5"] .sp-sky[data-k="l5"],.sp-universe[data-theme="l10"] .sp-sky[data-k="l10"]{opacity:1;}
+/* the corner planet: floats and turns slowly; the next one rises in as the screen changes */
+.sp-planets{position:absolute;left:-2vw;top:-3vw;width:17vw;height:17vw;}
+.sp-planet{position:absolute;inset:0;opacity:0;transform:translateY(30px) scale(.8);transition:opacity 1s ease,transform 1.2s cubic-bezier(.3,1.3,.5,1);}
+.sp-planet svg{width:100%;height:100%;overflow:visible;animation:spPlanetFloat 7s ease-in-out infinite;}
+.sp-universe[data-theme="menu"] .sp-planet[data-k="menu"],.sp-universe[data-theme="l2"] .sp-planet[data-k="l2"],
+.sp-universe[data-theme="l5"] .sp-planet[data-k="l5"],.sp-universe[data-theme="l10"] .sp-planet[data-k="l10"]{opacity:1;transform:none;}
+@keyframes spPlanetFloat{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(12px) rotate(4deg);}}
+.sp-planet .pl-spin{animation:spSpin 40s linear infinite;transform-origin:0 0;}
+.sp-planet .pl-bands{animation:spBands 18s linear infinite;}
+@keyframes spSpin{to{transform:rotate(360deg);}}
+@keyframes spBands{to{transform:translateX(-260px);}}
+/* twinkling stars across the sky, and a shooting star now and then */
+.sp-twinkles{position:absolute;inset:0;}
+.sp-tw{position:absolute;width:10px;height:10px;background:#fff6c8;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:spTwinkle 2.4s ease-in-out infinite;}
+.sp-tw.big{width:16px;height:16px;}
+@keyframes spTwinkle{0%,100%{opacity:.15;transform:scale(.5) rotate(0deg);}50%{opacity:1;transform:scale(1.15) rotate(45deg);}}
+.sp-shoot{position:absolute;top:8%;left:-15%;width:150px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#fff8d6);opacity:0;transform:rotate(14deg);animation:spShoot 9s ease-in infinite;}
+.sp-shoot.b{top:22%;animation-delay:4.6s;animation-duration:11s;}
+@keyframes spShoot{0%,84%{opacity:0;transform:translate(0,0) rotate(14deg);}86%{opacity:1;}100%{opacity:0;transform:translate(120vw,30vw) rotate(14deg);}}
+/* menu cards: no play button and no corner number; the card is the button. The rocket hovers on a flickering flame */
+.sp-card{justify-content:center;height:400px;}
+.sp-card-art{animation:spCardHover 2.6s ease-in-out infinite;animation-delay:calc(var(--i,0) * -.8s);}
+@keyframes spCardHover{0%,100%{translate:0 0;}50%{translate:0 -10px;}}
+.sp-card-flame{position:absolute;left:50%;bottom:-20px;width:26px;height:30px;margin-left:-13px;border-radius:45% 45% 60% 60%;
+ background:linear-gradient(#fff6c8,#ffc65d 50%,#ff8a5b 85%,transparent);transform-origin:50% 0;animation:spEngine .16s ease-in-out infinite alternate;z-index:0;}
+.sp-card.done .sp-card-flame{display:none;}
+@media(prefers-reduced-motion:reduce){.sp-tw,.sp-shoot,.sp-planet svg,.sp-planet .pl-spin,.sp-planet .pl-bands,.sp-card-art,.sp-card-flame{animation:none;}.sp-shoot{display:none;}}
+/* Mars: the shading and ice cap stay put; only the craters drift across (one 144-unit period, seamless) */
+.sp-planet .pl-craters{animation:spCraters 24s linear infinite;}
+@keyframes spCraters{to{transform:translateX(-144px);}}
+@media(prefers-reduced-motion:reduce){.sp-planet .pl-craters{animation:none;}}
