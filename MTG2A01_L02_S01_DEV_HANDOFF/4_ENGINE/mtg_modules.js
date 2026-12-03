@@ -282,7 +282,7 @@ function mtgRabbitEat(stage, animal){
   }
   async function bite(b){                                                   // lean in, crunch, chew three times
     carrot.style.transition="transform .15s ease-out";carrot.style.transform=lean();await mtgWait(160,tok);
-    b.setAttribute("opacity","1");muzzle.style.opacity="1";mtgSound("sfx_munch",.7);crumbs();
+    b.setAttribute("opacity","1");muzzle.style.opacity="1";mtgSound("sfx_eating",.7);crumbs();
     carrot.style.transition="transform .3s ease-out";carrot.style.transform=TIP;
     await chew(3);muzzle.style.opacity="0";await mtgWait(110,tok);
   }
@@ -301,7 +301,7 @@ function mtgRabbitEat(stage, animal){
     leafCut.setAttribute("opacity","1");fallingLeaves.setAttribute("opacity","1");
     if(!reduced())fallingLeaves.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:"translate(30px,170px) rotate(50deg)",opacity:0}],{duration:800,easing:"cubic-bezier(.5,0,.8,.5)",fill:"forwards"});
     else fallingLeaves.remove();
-    muzzle.style.opacity="1";mtgSound("sfx_munch",.6);await chew(2);muzzle.style.opacity="0";await mtgWait(110,tok);
+    muzzle.style.opacity="1";mtgSound("sfx_eating",.6);await chew(2);muzzle.style.opacity="0";await mtgWait(110,tok);
     // then round bites from the carrot's wide top, like the squirrel's acorn: most of the carrot stays in the paws
     for(const b of biteEls) await bite(b);
     // the nibbled carrot settles back in the paws; a gulp; hearts; a happy hop
@@ -316,6 +316,113 @@ function mtgRabbitEat(stage, animal){
     await mtgWait(500,tok);
   }
   return {eat};
+}
+/* Pages 8–10 (user's reference, 2026-12-02): the food waits on the LAST number box from the start (a carrot for the
+   rabbit, an acorn for the squirrel, a leaf for the earthworm); after the last answer the animal goes to it and eats it. */
+const MTG_FOOD = {   // the pages' own decoration art (make_food_props.py); w/h and bites in the picture's pixels
+  carrot: {img:"prop_food_carrot", w:627, h:858, dw:54, rot:0, hs:.78, bites:[[560,190,230],[470,350,95],[390,470,100],[310,590,105]]},   // the user's carrot, held as in the user's reference (leaves up by the mouth, tip down-left); eaten from the top
+  acorn:  {img:"prop_food_acorn",  w:81, h:110, dw:46, rot:0, hs:.85, bites:[[12,74,15],[18,94,16],[14,54,14],[34,106,16]]},
+};
+/* each eater's mouth in its own sprite (fractions of the image): a closed, chewing mouth is drawn there while it chews */
+const MTG_MOUTH = {
+  lesson_rabbit_nocarrot: {x:.652, y:.495, rx:.08, ry:.033, fur:"#f9e1cc", line:"#9c6a4e"},
+  lesson_rabbit_cute:     {x:.66, y:.572, rx:.04, ry:.03, fur:"#faecdc", line:"#9c6a4e"},   // page 8: the clean sitting rabbit, ears down
+  lesson_rabbit_user:     {x:.673, y:.488, rx:.055, ry:.024, fur:"#fae6d2", line:"#9c6a4e", paw:[.56,.63]},   // page 8: the user's rabbit
+  lesson_squirrel_cute:   {x:.757, y:.462, rx:.042, ry:.042, fur:"#fbd3a2", line:"#7a3b1c", paw:[.69,.71]},
+};
+function mtgFood(stage, kind, x, baseY){
+  const f = MTG_FOOD[kind], id = "fd" + _mtgTok, dh = f.dw * f.h / f.w;
+  const el = mtgEl("div", "sf-food sf-food-" + kind); el.setAttribute("aria-hidden", "true"); el.dataset.k = f.dw / f.w; el.dataset.kind = kind;
+  el.style.cssText = `left:${x}px;top:${baseY - dh + 4}px;width:${f.dw}px;height:${dh}px`;
+  el.innerHTML = `<svg viewBox="0 0 ${f.w} ${f.h}"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="${f.w + 40}" height="${f.h + 40}">
+      <rect x="-20" y="-20" width="${f.w + 40}" height="${f.h + 40}" fill="white"/>${f.bites.map(([bx, by, r]) => `<circle class="fd-bite" cx="${bx}" cy="${by}" r="${r}" fill="black" opacity="0"/>`).join("")}</mask></defs>
+    <g mask="url(#${id})"><image href="${mtgImg(f.img)}" width="${f.w}" height="${f.h}"/></g></svg>`;
+  stage.appendChild(el); return el;
+}
+async function mtgEatFood(animal, food, key, tok){
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bites = [...food.querySelectorAll(".fd-bite")], m = MTG_MOUTH[key];
+  // the chewing mouth: an overlay that follows the animal's box and transform
+  let face = null;
+  if(m){
+    face = document.createElementNS(MTG_SVG, "svg"); face.setAttribute("class", "sf-eat-face2"); face.setAttribute("viewBox", "0 0 100 100"); face.setAttribute("preserveAspectRatio", "none");
+    face.innerHTML = `<ellipse cx="${m.x * 100}" cy="${m.y * 100}" rx="${m.rx * 100}" ry="${m.ry * 100}" fill="${m.fur}"/>
+      <path class="ch" d="M${m.x * 100 - m.rx * 55},${m.y * 100 - m.ry * 15} q${m.rx * 27},${m.ry * 45} ${m.rx * 55},0 q${m.rx * 27},${m.ry * 45} ${m.rx * 55},0" fill="none" stroke="${m.line}" stroke-width="1" vector-effect="non-scaling-stroke" style="stroke-width:3px" stroke-linecap="round"/>`;
+    animal.parentNode.appendChild(face);
+    (function follow(){
+      if(tok !== _mtgTok || !face.isConnected) return;
+      const cs = getComputedStyle(animal);
+      face.style.left = animal.style.left; face.style.top = animal.offsetTop + "px"; face.style.width = animal.offsetWidth + "px"; face.style.height = animal.offsetHeight + "px";
+      face.style.transform = cs.transform === "none" ? "" : cs.transform; face.style.transformOrigin = cs.transformOrigin;
+      requestAnimationFrame(follow);
+    })();
+  }
+  const pose = (r, y, sx, sy) => `translate(-50%,${y}px) rotate(${r}deg) scale(${sx},${sy})`;
+  animal.style.transformOrigin = "50% 100%";
+  const crumbs = (bx, by) => {
+    const fr = food.getBoundingClientRect(), pr = food.parentNode.getBoundingClientRect(), sc = fr.width / food.offsetWidth || 1;
+    for(let i = 0; i < 5; i++){
+      const c = mtgEl("i", "sf-crumb2"); c.style.background = getComputedStyle(food).getPropertyValue("--crumb") || "#ff8a1f";
+      c.style.left = bx + "px"; c.style.top = by + "px"; food.parentNode.appendChild(c);
+      const dx = -10 - Math.random() * 26, dy = 16 + Math.random() * 30;
+      c.animate([{transform:"translate(0,0) rotate(0)", opacity:1}, {transform:`translate(${dx}px,${dy}px) rotate(${dx * 9}deg)`, opacity:0}], {duration:650 + Math.random() * 200, easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish = () => c.remove();
+    }
+  };
+  const chew = async n => {
+    if(face) face.classList.add("on");
+    if(!reduced){
+      const fr = []; for(let i = 0; i <= n * 2; i++) fr.push({transform: i % 2 ? pose(0, 1.5, 1.03, .965) : pose(0, 0, 1, 1)});
+      animal.animate(fr, {duration: 260 * n, easing: "ease-in-out"});
+      if(face) face.querySelector(".ch").animate([{transform:"translateY(0)"}, {transform:"translateY(3px)"}, {transform:"translateY(0)"}], {duration:260, iterations:n});
+    }
+    await mtgWait(260 * n, tok);
+    if(face) face.classList.remove("on");
+  };
+  const MTG_CRUMB = {carrot:"#ff8a1f", acorn:"#d99a4e"};
+  const f = MTG_FOOD[food.dataset.kind], k = +food.dataset.k || 1;
+  food.style.setProperty("--crumb", MTG_CRUMB[food.dataset.kind] || "#ff8a1f");
+  // the food as a rigid piece: top-left corner at (left, top), turned by rot and scaled about that corner;
+  // at(L, P) gives the corner that puts its local point L (picture px) on the stage point P
+  const W = animal.offsetWidth, H = animal.offsetHeight, ax = parseFloat(animal.style.left) || 0, ay = animal.offsetTop;
+  const pt = fr => ({x: ax + (fr[0] - .5) * W, y: ay + fr[1] * H});
+  const paw = pt(m && m.paw || [.6, .66]), mouth = pt(m ? [m.x, m.y] : [.65, .5]);
+  const ROT = f.rot || 0, r = ROT * Math.PI / 180, sc = f.hs || .9;
+  const at = (L, P) => { const lx = L[0] * k * sc, ly = L[1] * k * sc; return {x: P.x - (lx * Math.cos(r) - ly * Math.sin(r)), y: P.y - (lx * Math.sin(r) + ly * Math.cos(r))}; };
+  const frame = (c, rot = ROT, s2 = sc) => ({left: c.x + "px", top: c.y + "px", transform: `rotate(${rot}deg) scale(${s2})`});
+  const settle = c => { food.getAnimations().forEach(a => a.cancel()); food.style.left = c.x + "px"; food.style.top = c.y + "px"; food.style.transform = `rotate(${ROT}deg) scale(${sc})`; };
+  const hold = at([f.w / 2, f.h / 2], paw);
+  let here = hold;
+  const move = async (to, ms) => {
+    if(!reduced) await food.animate([frame(here), frame(to)], {duration: ms, easing: "ease-in-out", fill: "forwards"}).finished.catch(()=>{});
+    settle(to); here = to;
+  };
+  // the food leaves its corner and arcs up into the paws
+  const c0 = {x: food.offsetLeft - food.offsetWidth / 2, y: food.offsetTop};
+  food.style.animation = "none"; food.style.translate = "0 0"; food.style.transformOrigin = "0 0"; food.style.zIndex = "5";
+  food.style.left = c0.x + "px"; food.style.top = c0.y + "px"; food.style.transform = "none";
+  mtgSound("sfx_pop", .6);
+  if(!reduced) await food.animate([frame(c0, 0, 1), {...frame({x: (c0.x + hold.x) / 2, y: Math.min(c0.y, hold.y) - 40}, ROT / 2, (1 + sc) / 2), offset: .5}, frame(hold)],
+    {duration: 650, easing: "cubic-bezier(.4,0,.3,1)", fill: "forwards"}).finished.catch(()=>{});
+  settle(hold); mtgAlive(tok);
+  if(!reduced) await animal.animate([{transform:pose(0, 0, 1, 1)}, {transform:pose(0, 3, 1.05, .94), offset:.35}, {transform:pose(0, 0, 1, 1)}], {duration:320, easing:"ease-out"}).finished.catch(()=>{});   // a happy squeeze
+  for(const b of bites){
+    await move(at([+b.getAttribute("cx"), +b.getAttribute("cy")], mouth), 260);   // up to the mouth…
+    mtgAlive(tok);
+    b.setAttribute("opacity", "1"); mtgSound("sfx_eating", .8); crumbs(mouth.x, mouth.y + 6);   // …crunch
+    await move(hold, 320);                                                      // back down to the paws, chewing
+    await chew(3);
+  }
+  // the last of it goes in; the food is gone
+  food.style.transition = "opacity .35s, transform .35s"; food.style.opacity = "0"; food.style.transform = `rotate(${f.rot || 0}deg) scale(.2)`;
+  await chew(2);
+  if(face) face.remove();
+  animal.style.transform = "translate(-50%,0)";
+  for(let i = 0; i < 3; i++){
+    const h = mtgEl("span", "sf-heart", "♥"); h.style.left = (parseFloat(animal.style.left) + (i - 1) * 30) + "px"; h.style.top = (animal.offsetTop + 28) + "px";
+    h.style.animationDelay = (i * 140) + "ms"; animal.parentNode.appendChild(h); setTimeout(() => h.remove(), 1700);
+  }
+  const x = parseFloat(animal.style.left) || 0; await mtgBunnyHop(animal, x, x, 640);
+  mtgAlive(tok); await mtgWait(500, tok);
 }
 /* The earthworm crawls rather than jumps: a run of inch-pulses — each one stretches the body long and low as it
    creeps forward, then bunches it up again — with a slight head rise and wriggle. Feet (belly) stay on the strip. */
@@ -364,14 +471,14 @@ async function mtgLandOnLeaf(el, leaf, tok){
 }
 async function mtgWormBite(el, leaf, tok){
   leaf.classList.add("show"); await mtgWait(450, tok);
-  const x1 = parseFloat(el.style.left) || 0, x2 = leaf.offsetLeft - leaf.offsetWidth * .5 - el.offsetWidth * .2;   // head at the leaf's edge (the leaf is centred on its left)
+  const x1 = parseFloat(el.style.left) || 0, x2 = leaf.offsetLeft - leaf.offsetWidth * .5 + 6 - el.offsetWidth * .36;   // its head (86% across the picture) onto the last block, at the leaf's edge
   await mtgCrawl(el, x1, x2); mtgAlive(tok);
   el.classList.remove("idle");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // rear back, lunge in, CHOMP — a big bite leaves the leaf, crumbs fly — then chew, chew, chew
   if(!reduced) await el.animate([{transform:"translate(-50%,0) rotate(0) scale(1)"},{transform:"translate(-50%,-6px) rotate(-6deg) scale(.96,1.04)",offset:.45},{transform:"translate(-50%,2px) rotate(4deg) scale(1.08,.94)"}],{duration:420,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"}).finished.catch(()=>{});
   mtgAlive(tok);
-  leaf.classList.add("bitten"); mtgSound("sfx_munch", .75);
+  leaf.classList.add("bitten"); mtgSound("sfx_eating", .75);
   for(let i = 0; i < 6; i++){
     const c = mtgEl("i", "sf-leafbit"); c.style.left = "8%"; c.style.top = (30 + i * 6) + "%"; leaf.appendChild(c);
     const dx = -20 - Math.random() * 30, dy = 30 + Math.random() * 40;
@@ -380,11 +487,44 @@ async function mtgWormBite(el, leaf, tok){
   if(!reduced){
     const frames = []; for(let i = 0; i <= 8; i++) frames.push({transform: i % 2 ? "translate(-50%,1px) rotate(4deg) scale(1.06,.95)" : "translate(-50%,0) rotate(4deg) scale(1,1)"});
     await el.animate(frames, {duration:1300, easing:"ease-in-out"}).finished.catch(()=>{});
-    mtgSound("sfx_munch", .5);
+    mtgSound("sfx_eating", .5);
     await el.animate([{transform:"translate(-50%,0) rotate(4deg)"},{transform:"translate(-50%,-14px) rotate(0) scale(1.05)",offset:.5},{transform:"translate(-50%,0) rotate(0) scale(1)"}],{duration:600,easing:"ease-out"}).finished.catch(()=>{});
   } else await mtgWait(800, tok);
   el.style.transform = "translate(-50%,0)"; el.classList.add("idle");
   mtgAlive(tok); await mtgWait(500, tok);
+}
+/* page 7: a branch reaching in from the right edge with a big leaf at its tip, just past the number strip
+   (user's reference, 2026-12-02); the grasshopper ends its page by flying onto that leaf */
+function mtgBranch(stage, strip){
+  // page 8's top-left branch, mirrored (make_g4_branch.py): its thick end against the frame's right edge, as page 8's
+  // meets the left edge; its tip leaf drawn big, reaching toward the numbers. Sizes are the art's own pixels.
+  const BW = 542, LW = 312, LH = 161, TIP = {x:196, y:208}, STEM = {x:306, y:96};   // STEM: the big leaf's stalk (measured)
+  const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
+  const frame = stage.closest(".slide-stage") || stage.parentNode;
+  const frameR = (frame.getBoundingClientRect().right - stage.getBoundingClientRect().left) / sc;
+  const left0 = STEM.x - TIP.x;                                    // the leaf reaches this far left of the branch art
+  const k = Math.min(.6, (frameR - strip.offsetLeft - strip.offsetWidth - 10) / (BW + left0));
+  const br = mtgEl("div", "sf-branch"); br.setAttribute("aria-hidden", "true");
+  const x0 = frameR - (BW + left0) * k, leafTop = (TIP.y - STEM.y) * k;
+  br.style.cssText = `left:${x0}px;top:${strip.offsetTop + 8 - (TIP.y - STEM.y + LH * .5) * k}px;width:${(BW + left0) * k}px;height:${354 * k}px`;
+  br.innerHTML = `<img class="br-wood" src="${mtgImg("prop_branch_g4")}" alt="" style="left:${left0 * k}px;top:0;width:${BW * k}px">`
+    + `<img class="br-leaf" src="${mtgImg("prop_branch_g4_leaf")}" alt="" style="left:0;top:${leafTop}px;width:${LW * k}px;height:${LH * k}px;transform-origin:${STEM.x * k}px ${STEM.y * k}px">`;
+  br.dataset.landX = x0 + LW * k * .48; br.dataset.landY = br.offsetTop;   // filled in below, once placed
+  stage.appendChild(br);
+  br.dataset.landY = br.offsetTop + leafTop + LH * k * .32;                  // the leaf's upper surface
+  return br;
+}
+async function mtgFlyToBranch(el, br, tok){
+  const x1 = parseFloat(el.style.left) || 0, x2 = +br.dataset.landX;
+  el.style.transition = "top 1s cubic-bezier(.3,0,.3,1)"; el.style.top = (+br.dataset.landY - el.offsetHeight) + "px";   // feet on the leaf
+  await mtgGrasshopperFlight(el, x1, x2, 1000);
+  el.style.transition = "";
+  mtgSound("sfx_animal_hop", .7);
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    br.querySelector(".br-leaf").animate([{transform:"rotate(0)"}, {transform:"rotate(-8deg)"}, {transform:"rotate(4deg)"}, {transform:"rotate(0)"}], {duration:800, easing:"ease-out"});
+    await el.animate([{transform:"translate(-50%,0) scale(1,1)"}, {transform:"translate(-50%,3px) scale(1.12,.86)", offset:.2}, {transform:"translate(-50%,-24px) scale(.94,1.08)", offset:.55}, {transform:"translate(-50%,0) scale(1.06,.94)", offset:.85}, {transform:"translate(-50%,0) scale(1,1)"}], {duration:760, easing:"ease-out"}).finished.catch(()=>{});
+  }
+  mtgAlive(tok); await mtgWait(600, tok);
 }
 function mtgGrasshopperFlight(el,x1,x2,ms=1000){
   const tok=_mtgTok,reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -401,7 +541,7 @@ function mtgGrasshopperFlight(el,x1,x2,ms=1000){
   const shadow=mtgEl("span","sf-flight-shadow");shadow.setAttribute("aria-hidden","true");
   shadow.style.cssText="left:"+x1+"px;top:"+(el.offsetTop+h-2)+"px;width:"+(w*.55)+"px";
   parent.appendChild(shadow);parent.appendChild(wings);el.classList.add("flying");
-  mtgSound("sfx_wings",.6);if(ms>800)setTimeout(()=>{if(tok===_mtgTok)mtgSound("sfx_wings",.45);},ms*.5);   // wingbeats
+  mtgSound("sfx_grasshopper",.8);   // the user's grasshopper flight sound (1_SPEC/audio_user_src/grashopper sfx.mp3, 1.3 s cut)
   const lift=Math.min(22,Math.max(0,el.offsetTop-26)),direction=Math.sign(x2-x1)||1,start=performance.now();
   const smooth=t=>t*t*(3-2*t);
   return new Promise(resolve=>{
@@ -901,7 +1041,7 @@ async function mtgSquirrelEat(a,tok){
   face.classList.add("on");
   for(const b of bites){
     food.style.transition="transform .14s ease-out";food.style.transform=IN;await mtgWait(150,tok);   // lean in…
-    b.style.opacity="1";face.classList.add("chewing");mtgSound("sfx_munch",.7);crumb();              // …crunch
+    b.style.opacity="1";face.classList.add("chewing");mtgSound("sfx_eating",.7);crumb();              // …crunch
     food.style.transition="transform .3s ease-out";food.style.transform=UP;
     await chew(3);
     face.classList.remove("chewing");await mtgWait(110,tok);
@@ -918,6 +1058,7 @@ async function mtgSquirrelEat(a,tok){
 
 SlideModules.SEQ_FILL = { mount(host, slide){
   const d = slide.data, tok = mtgToken();
+  const mtgOst = ()=>{};   // the top line stays «अगली सही संख्या पर टैप कीजिए।» throughout (SME): nothing on this page rewrites it
   state.ownsAudio = true;
   host.classList.add("mtg-sequence-center");
   if(slide.id==="G7"){
@@ -953,7 +1094,7 @@ SlideModules.SEQ_FILL = { mount(host, slide){
     strip.appendChild(b); return b;
   });
   const squirrel = slide.id === "G6" && /nut_hold/.test(d.animal);
-  const animal = squirrel ? mtgSquirrelActor() : mtgEl("img", "sf-animal"); if(!squirrel) animal.src = mtgImg(d.animal);animal.alt=({lesson_grasshopper:"टिड्डा",lesson_rabbit:"खरगोश",lesson_rabbit_carrot_hold:"खरगोश",lesson_squirrel:"गिलहरी",lesson_earthworm:"केंचुआ"})[d.animal.replace(/_cute$/,'')]||"";
+  const animal = squirrel ? mtgSquirrelActor() : mtgEl("img", "sf-animal"); if(!squirrel) animal.src = mtgImg(d.animal);animal.alt=({lesson_grasshopper:"टिड्डा",lesson_rabbit:"खरगोश",lesson_rabbit_carrot_hold:"खरगोश",lesson_rabbit_nocarrot:"खरगोश",lesson_rabbit_user:"खरगोश",lesson_squirrel:"गिलहरी",lesson_earthworm:"केंचुआ"})[d.animal.replace(/_cute$/,'')]||"";
   stage.appendChild(animal); stage.appendChild(strip); host.appendChild(stage);
   const blanks = d.seq.map((n, i) => n == null ? i : -1).filter(i => i >= 0);
   let bi = 0, tries = 0, busy = true;
@@ -966,9 +1107,23 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   const lastFilledBefore = i => { for(let k = i - 1; k >= 0; k--) if(d.seq[k] != null || boxes[k].classList.contains("filled")) return k; return 0; };
   function activate(){ boxes.forEach(b => b.classList.remove("active")); if(bi < blanks.length) boxes[blanks[bi]].classList.add("active"); }
   const worm = /earthworm/.test(d.animal); if(worm) animal.classList.add("sf-worm", "idle");   // crawls, and breathes while it waits
-  const bigLeaf = (slide.id === "G4" || worm) ? (()=>{ let l = null; return ()=> l || (l = mtgBigLeaf(stage, strip)); })() : null;   // the ending's leaf, made on first use
+  let branch = null;   // page 7's branch, placed once the strip has its layout
+  // pages 8–10: the food on the last number, placed once the strip has its layout
+  const FOOD = /rabbit/.test(d.animal) ? "carrot" : /squirrel/.test(d.animal) ? "acorn" : null, lastBox = d.seq.length - 1;
+  let food = null, wormLeaf = null;
+  function placeFood(){
+    const bw = boxes[lastBox].offsetWidth;
+    // the animal lands with its BODY over the last block (the squirrel's tail hangs left); the food waits just past its
+    // face, so the two never overlap. body / right = the body's centre and the face's right edge, as fractions of the picture
+    const fit = ({lesson_squirrel_cute: {body: .62, right: .93}})[d.animal] || {body: .5, right: .97};
+    landX = boxX(lastBox) - bw * .22 - (fit.body - .5) * animal.offsetWidth;
+    if(FOOD){ food = mtgFood(stage, FOOD, 0, strip.offsetTop - 6); food.style.left = (landX + (fit.right - .5) * animal.offsetWidth + 4 + food.offsetWidth / 2) + "px"; }
+    if(worm){ wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box"); wormLeaf.style.left = (boxX(lastBox) + bw * .2) + "px"; wormLeaf.style.top = (strip.offsetTop + 2 - wormLeaf.offsetHeight) + "px"; }
+  }
+  let landX = 0;
+  const foodShift = i => (food && i === lastBox) ? boxX(lastBox) - landX : 0;   // land at landX (placeFood)
   const bunny = /rabbit/.test(d.animal), carrot = /carrot_hold/.test(d.animal) ? mtgRabbitEat(stage, animal) : null;   // eats its carrot at the end
-  async function hopTo(i){ const x1 = boxX(animalAt), x2 = boxX(i); if(slide.id==="G4") await mtgGrasshopperFlight(animal,x1,x2); else if(worm) await mtgCrawl(animal,x1,x2); else if(bunny || squirrel) await mtgBunnyHop(animal,x1,x2); else await mtgHop(animal, x1, x2, 44, 650); animalAt = i; if(squirrel) await mtgSquirrelShake(animal,tok); }
+  async function hopTo(i){ const x1 = boxX(animalAt), x2 = boxX(i) - foodShift(i); if(slide.id==="G4") await mtgGrasshopperFlight(animal,x1,x2); else if(worm) await mtgCrawl(animal,x1,x2); else if(bunny || squirrel || /squirrel/.test(d.animal)) await mtgBunnyHop(animal,x1,x2); else await mtgHop(animal, x1, x2, 44, 650); animalAt = i; if(squirrel) await mtgSquirrelShake(animal,tok); }
   const playQ = async()=>{ for(const c of d.q){ mtgAlive(tok); if(c.reveal_blank) boxes.forEach(b => b.classList.remove("hidden")); await mtgSay(c.vo, tok); } };
   state.replayAudio = ()=>{ if(busy || bi >= blanks.length) return; busy = true; opts.enable(false); mtgRun(async()=>{ await playQ(); busy = false; opts.enable(true); }); };
 
@@ -1022,8 +1177,9 @@ SlideModules.SEQ_FILL = { mount(host, slide){
         opts.clearLock();
         if(bi >= blanks.length){
           if(squirrel) await mtgSquirrelEat(animal,tok);
-          if(bigLeaf && slide.id === "G4") await mtgLandOnLeaf(animal, bigLeaf(), tok);   // the grasshopper lands on a big leaf
-          else if(bigLeaf) await mtgWormBite(animal, bigLeaf(), tok);                    // the earthworm takes a big bite out of it
+          if(branch) await mtgFlyToBranch(animal, branch, tok);                          // the grasshopper lands on the branch's leaf
+          else if(wormLeaf) await mtgWormBite(animal, wormLeaf, tok);            // the earthworm takes a big bite out of the leaf on 100
+          else if(food) await mtgEatFood(animal, food, d.animal, tok);          // the rabbit / squirrel eats the food on the last number
           boxes.forEach((bx, k)=> setTimeout(()=> mtgPulse(bx, "glow", 900), k * 140));
           if(carrot) await carrot.eat();      // all done: the rabbit eats its carrot before the page moves on
           setNavActive(true);
@@ -1055,6 +1211,8 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   mtgRun(async()=>{
     await mtgWait(60, tok);
     seatAnimal(d.intro ? 0 : lastFilledBefore(blanks[0]));
+    if(slide.id === "G4") branch = mtgBranch(stage, strip);
+    placeFood();
     await mtgWait(350, tok);
     if(d.intro){
       for(const c of d.intro){

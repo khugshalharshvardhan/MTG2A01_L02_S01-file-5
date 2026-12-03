@@ -681,3 +681,32 @@ body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cov
 .sf-bigleaf{width:184px;height:125px;top:140px;}
 /* hint popup: the animal stands just above its dot */
 .sf-hint-animal{top:-2px;}
+
+/* page 7: the branch from the right edge (its far end runs off the frame), the tip leaf sways */
+.sf-branch{position:absolute;width:560px;height:112px;z-index:1;pointer-events:none;filter:drop-shadow(0 5px 5px rgba(40,60,20,.18));}
+.sf-branch svg{width:100%;height:100%;display:block;overflow:visible;}
+.sf-branch .br-leaf{transform-box:view-box;transform-origin:122px 76px;animation:sfBranchSway 4s ease-in-out infinite;}
+@keyframes sfBranchSway{0%,100%{rotate:0deg;}50%{rotate:-3deg;}}
+@media(prefers-reduced-motion:reduce){.sf-branch .br-leaf{animation:none;}}
+.sf-branch{width:730px;height:146px;}
+/* the branch, redrawn in the reference's style (600×200 art) */
+.sf-branch{width:570px;height:190px;}
+.sf-branch .br-leaf{transform-origin:192px 124px;}
+/* pages 8–10: the food on the last number box, and its eating */
+.sf-food{position:absolute;z-index:2;transform:translate(-50%,0);pointer-events:none;filter:drop-shadow(0 4px 3px rgba(60,40,20,.2));transform-origin:50% 100%;animation:sfFoodBob 2.6s ease-in-out infinite;}
+.sf-food svg{width:100%;height:100%;display:block;overflow:visible;}
+@keyframes sfFoodBob{0%,100%{translate:0 0;}50%{translate:0 -3px;}}
+.sf-crumb2{position:absolute;width:6px;height:5px;border-radius:2px;z-index:4;pointer-events:none;}
+.sf-eat-face2{position:absolute;z-index:4;pointer-events:none;opacity:0;transition:opacity .06s;overflow:visible;}
+.sf-eat-face2.on{opacity:1;}
+.sf-eat-face2 .ch{transform-box:fill-box;}
+.sf-bigleaf.on-box{width:96px;height:65px;transition:none;}
+@media(prefers-reduced-motion:reduce){.sf-food{animation:none;}}
+/* page 7's branch: page 8's own branch art (mirrored), images placed by mtgBranch */
+.sf-branch{filter:drop-shadow(0 4px 4px rgba(40,60,20,.15));}
+.sf-branch img{position:absolute;display:block;max-width:none;}
+.sf-branch .br-leaf{animation:sfBranchSway 4s ease-in-out infinite;}
+/* pages 7–10: the animals bigger (user, 2026-12-02): 114 → 146 px tall, still standing on the number strip */
+.sf-animal{top:47px;height:146px;max-width:240px;}
+.sf-animal.sf-worm{max-width:260px;}
+.sf-food{filter:drop-shadow(0 4px 3px rgba(60,40,20,.18));}

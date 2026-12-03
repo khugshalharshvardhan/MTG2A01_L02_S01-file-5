@@ -326,3 +326,48 @@ Walk: 93 pass · 0 FAIL.
   - **G7 earthworm:** now green (`make_worm_green.py`; the cap, brown eyes, cheeks and mouth are kept); it crawls as before, and at the end crawls to the big leaf, rears back and takes a big bite (scalloped bite, leaf crumbs), then chews.
 Walk: 93 pass · 0 FAIL.
 - **R9-7 (reverted):** a grassy ground strip for G5's rabbit was tried and removed at the user's request; G5 is as after R9-6.
+
+## ROUND 10 (reverted at the user's request): plain backgrounds, branch, food on the last box, empty-paws rabbit/squirrel, the user's grasshopper sound and the fixed pages 7–10 instruction were tried and undone; pages 7–10 are as after R9-7.
+- **R10-A (re-applied from Round 10):**
+  - **Grasshopper sound:** the user's grasshopper sound (`1_SPEC/audio_user_src/grashopper sfx.mp3`, a 1.3 s loudness-normalised cut → `sfx_grasshopper`) replaces the synthesised wing flutter on every flight.
+  - **Instruction:** pages 7–10 keep «अगली सही संख्या पर टैप कीजिए।» on top for the whole page; wrong tries, hints and right answers no longer rewrite it.
+- **R10-B:** the user's eating sound (`1_SPEC/audio_user_src/eating sfx.mp3`; the chewing part, 0.55–2.1 s, loudness-normalised → `sfx_eating`) replaces the synthesised crunch on every bite: the rabbit's carrot (page 8), the squirrel's acorn (page 9) and the caterpillar's leaf (page 10).
+- **R10-C:** page 7 (G4): a branch reaches in from the right edge, as in the user's reference.
+  - **Branch:** a brown branch with small leaves; its big tip leaf sits just past the number strip and sways gently (`mtgBranch`). The far end runs off the frame.
+  - **Ending:** after the last answer the grasshopper flies onto that leaf and lands with a bounce that rocks it (`mtgFlyToBranch`). This replaces the pop-up leaf, which used to appear in the same spot. Page 10's leaf bite is unchanged.
+- **R10-D:** the page 7 branch is redrawn in the art style of the user's reference: a thick wooden branch that tapers toward the leaf, with shading and a highlight; a big rounded leaf with a dark outline, a midrib, side veins and a light sheen; and two twigs, up and down, each with a pair of small veined leaves. The grasshopper still lands on the big leaf.
+- **R10-E:** pages 8–10: the food sits on the LAST number from the start, as in the user's reference.
+  - **Food:** a carrot on 20 (page 8), an acorn on 75 (page 9) and a leaf on 100 (page 10), drawn as glossy SVGs that bob gently.
+  - **Empty paws:** the rabbit and squirrel no longer hold their food (`lesson_rabbit_nocarrot` with ears down; `lesson_squirrel_cute`).
+  - **Eating:** after the last answer the rabbit / squirrel lands beside the food and eats all of it (`mtgEatFood`). Each of 4 bites has a crunch from the user's eating sound, crumbs, a bite mask and three chews with a closed chewing mouth; then hearts and a happy hop.
+  - **Page 10:** the worm crawls from 90 to the leaf on 100 and takes its big bite.
+  - Backgrounds, page 7's branch and the start positions are unchanged.
+- **R10-F (replaces R10-C/D's drawn branch):** page 7's branch is now page 8's own top-left branch art.
+  - **The art:** `1_SPEC/make_g4_branch.py` cuts it from `prop_rabbit_garden_edges_v1` and mirrors it (`prop_branch_g4`), so it reaches in from the right with its thick end against the frame's right edge, as page 8's meets the left edge.
+  - **The big leaf:** the tip leaf is replaced by a big leaf (`prop_branch_g4_leaf`). It is the same art's free-standing bottom leaf, enlarged 4.4× and slightly flattened, so its edge stays clean; it reaches toward the numbers and sways.
+  - **Fit:** the branch is sized to the space between the numbers and the frame edge.
+  - **Landing:** the grasshopper flies onto the big leaf at the end.
+- **R10-G:** pages 8–9's food matches the pages' own art.
+  - **Carrot:** cut from the right-hand carrot of page 8's bottom-left pair (traced outline, since the two carrots touch), `prop_food_carrot`.
+  - **Acorn:** cut from the left acorn of page 9's corner, `prop_food_acorn`. Both by `1_SPEC/make_food_props.py`; they replace the drawn SVGs.
+  - **Eating:** the bites, crumbs and eating sound work on the new pictures.
+- **R10-H:** the animals on pages 7–10 (grasshopper, rabbit, squirrel, earthworm) are bigger: 114 → 146 px tall, still standing on the number strip.
+- **R10-I:** page 8 fixes.
+  - **Rabbit:** the rabbit was the carrot-painted-out picture, whose repainted chest and side looked blurred and partly missing. It is now the clean sitting rabbit `lesson_rabbit_cute`, the same character with empty paws, given both ears down by `make_rabbit_ears.py` (its original is kept as `art_user_src/lesson_rabbit_cute_ears_up.webp`). Its chewing mouth was re-placed.
+  - **Carrot:** the cut along the neighbouring carrot left a ragged red seam on the left edge. `make_food_props.py` now gives the body a smooth, anti-aliased silhouette with one continuous outline; the leaves keep their own soft edges.
+- **R10-J:** page 8 uses the user's own rabbit and carrot (pasted in chat; saved as `1_SPEC/art_user_src/rabbit_user.png` and `carrot_user.png`).
+  - **Processing:** `make_user_g5_art.py` keeps each picture's main shape and crops it tight → `lesson_rabbit_user`, `prop_food_carrot`. The carrot cut from the decoration is retired.
+  - **Eating:** the bites run up the carrot from its tip, and the chewing mouth is placed for the new rabbit.
+  - **Ears:** the user's rabbit is used as given, with one ear up.
+- **R10-K:** pages 8–10 endings.
+  - **Landing:** the animal lands ON the last block (it used to stop short beside it).
+  - **Food position:** the food sits further left, on the block's right corner. The carrot is 62 px wide, the acorn 50 px, the leaf 96 px.
+  - **Grab:** on landing, the carrot / acorn arcs up into the animal's paws with a pop and a happy squeeze. The food is a rigid piece placed by measured paw and mouth points (rabbit paws .60/.66, squirrel .69/.71); the carrot is held tip-up.
+  - **Bites:** for each bite it is lifted to the mouth, bitten (eating sound, crumbs from the mouth), lowered back to the paws, then chewed. The food then vanishes, hearts float up and the animal does a happy hop.
+  - **Page 10:** the worm crawls until its head is over block 100, at the leaf's edge, and takes its big bite.
+- **R10-L:** pages 8–9 hold the food as in the user's reference picture.
+  - **Hold:** the carrot is held at its natural angle (leaves up by the mouth, tip down-left) at the chest between both paws (paw point .56/.63), scaled 0.78. The squirrel's acorn is held upright, scaled 0.85. The carrot is eaten from the top (leaves first, then three bites down the body).
+  - **Resting:** the waiting carrot, acorn and leaf sit fully above the last block (bottom at the strip's top edge, no overlap into the box), on its right corner. The carrot is 54 px wide, the acorn 46 px.
+  - **Landing:** the animal lands on the left part of the last block, clear of the food.
+- **R10-M:** pages 8–9: the landing spot on the last block now depends on the animal's width: its right side stops just before the food (measured: picture edge = food edge, no overlap). The wide squirrel no longer covers its acorn.
+- **R10-N (replaces R10-M):** pages 8–9: the animal lands with its BODY over the last block (squirrel body = 62% across its picture, so its tail hangs left), and the food waits just past its face (its right edge), set at layout time from the animal's width. Measured: rabbit 850–910 over box 857–940; squirrel's body over box 809–892. No overlap with the food.

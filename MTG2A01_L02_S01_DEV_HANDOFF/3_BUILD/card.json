@@ -817,7 +817,7 @@
    "phase": "guided",
    "eis": "iconic",
    "type": "SEQ_FILL",
-   "prompt_hi": "दो-दो करके गिनिए। सही संख्या पर टैप कीजिए।",
+   "prompt_hi": "अगली सही संख्या पर टैप कीजिए।",
    "audio": {
     "prompt": "vo_q5_q",
     "hint": "vo_q5_hint1",
@@ -839,13 +839,13 @@
      19,
      20
     ],
-    "animal": "lesson_rabbit_carrot_hold",
+    "animal": "lesson_rabbit_user",
     "q": [
      {
       "vo": "vo_q5_q"
      }
     ],
-    "ost": "दो-दो करके गिनिए। सही संख्या पर टैप कीजिए।",
+    "ost": "अगली सही संख्या पर टैप कीजिए।",
     "blanks": [
      {
       "answer": 18,
@@ -887,7 +887,7 @@
    "phase": "guided",
    "eis": "iconic",
    "type": "SEQ_FILL",
-   "prompt_hi": "पाँच-पाँच करके गिनती पूरी कीजिए।",
+   "prompt_hi": "अगली सही संख्या पर टैप कीजिए।",
    "audio": {
     "prompt": "vo_q6_q",
     "hint": "vo_q6_hint1",
@@ -908,13 +908,13 @@
      75,
      80
     ],
-    "animal": "lesson_squirrel_nut_hold",
+    "animal": "lesson_squirrel_cute",
     "q": [
      {
       "vo": "vo_q6_q"
      }
     ],
-    "ost": "पाँच-पाँच करके गिनती पूरी कीजिए।",
+    "ost": "अगली सही संख्या पर टैप कीजिए।",
     "blanks": [
      {
       "answer": 70,
@@ -956,7 +956,7 @@
    "phase": "guided",
    "eis": "iconic",
    "type": "SEQ_FILL",
-   "prompt_hi": "सही संख्या पर टैप कीजिए।",
+   "prompt_hi": "अगली सही संख्या पर टैप कीजिए।",
    "audio": {
     "prompt": "vo_q7_q",
     "hint": "vo_q7_hint1",
@@ -984,7 +984,7 @@
       "vo": "vo_q7_q"
      }
     ],
-    "ost": "सही संख्या पर टैप कीजिए।",
+    "ost": "अगली सही संख्या पर टैप कीजिए।",
     "blanks": [
      {
       "answer": 70,

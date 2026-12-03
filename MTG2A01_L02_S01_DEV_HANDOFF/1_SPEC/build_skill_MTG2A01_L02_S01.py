@@ -396,9 +396,13 @@ def build_card():
          "audio": {"prompt": "vo_well_done", "sfx": "sfx_celebrate"}, "data": {}},
     ]
     # Natural animals belong to the lesson; the independent game's astronaut cast is unchanged.
-    natural = {"G4": "lesson_grasshopper_cute", "G5": "lesson_rabbit_carrot_hold", "G6": "lesson_squirrel_nut_hold", "G7": "lesson_earthworm_green"}   # green (SME, 2026-12-02; make_worm_green.py)
+    natural = {"G4": "lesson_grasshopper_cute", "G5": "lesson_rabbit_user", "G6": "lesson_squirrel_cute", "G7": "lesson_earthworm_green"}   # green (SME, 2026-12-02; make_worm_green.py)
     friends={"T1":"lesson_friend_gold","T2":"lesson_friend_teal","T3":"lesson_friend_peach"}
     question_frogs={"G2":"lesson_friend_gold","G3":"lesson_friend_teal"}
+    # pages 7–10: one fixed instruction on top for the whole page (SME, 2026-12-02)
+    for s in slides:
+        if s["type"] == "SEQ_FILL":
+            s["prompt_hi"] = s["data"]["ost"] = "अगली सही संख्या पर टैप कीजिए।"
     for s in slides:
         if s["id"] in friends:s["data"]["friend"]=friends[s["id"]]
         if s["id"] in question_frogs:s["data"]["frog"]=question_frogs[s["id"]]
