@@ -1088,7 +1088,10 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
     });
   }
   let done = false, lastStep = null;
-  state.replayAudio = ()=>{ if(!done || !lastStep) return; mtgRun(async()=>{ for(const c of lastStep.clips) await mtgSay(c.vo, tok); }); };
+  // the speaker after → has appeared: → stays on screen but greyed and disabled while the VO replays, then comes back
+  state.replayAudio = ()=>{ if(!done || !lastStep) return;
+    const nav = $("navBtn"); setNavActive(false); nav.classList.add("vo-wait");
+    mtgRun(async()=>{ try{ for(const c of lastStep.clips) await mtgSay(c.vo, tok); } finally { if(tok === _mtgTok){ nav.classList.remove("vo-wait"); setNavActive(true); } } }); };
   mtgRun(async()=>{
     await mtgWait(350, tok);
     for(const st of d.steps){
@@ -1418,7 +1421,7 @@ SlideModules.SEQ_FILL = { mount(host, slide){
       const x = last.offsetLeft + last.offsetWidth * f.restAt;
       food = mtgFood(stage, FOOD, x, strip.offsetTop - 4);
     }
-    if(worm){ wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box"); wormLeaf.style.left = (boxX(lastBox) + bw * .2) + "px"; wormLeaf.style.top = (strip.offsetTop + 2 - wormLeaf.offsetHeight) + "px"; }
+    if(worm){ const bw = boxes[lastBox].offsetWidth; wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box"); wormLeaf.style.left = (boxX(lastBox) + bw * .2) + "px"; wormLeaf.style.top = (strip.offsetTop + 2 - wormLeaf.offsetHeight) + "px"; }
   }
   function landingX(i){
     const center = boxX(i);
@@ -2071,6 +2074,7 @@ SlideModules.SPACE_PODS = { mount(host, slide){
 /* leaving the game by any other route (dev jump) must not strand the full-screen layer */
 (function(){ const _m = mountSlide; window.mountSlide = mountSlide = function(i){
   _mtgTok++;
+  { const nb = document.getElementById("navBtn"); if(nb) nb.classList.remove("vo-wait"); }
   document.querySelectorAll('.sp-universe').forEach(e=>e.remove());
   if(CARD.slides[i] && CARD.slides[i].type !== "SPACE_PODS"){ document.querySelectorAll(".sp-root, .sf-hint-ov").forEach(e => e.remove()); $("stage").classList.remove("mtg-game"); document.body.classList.remove("mtg-game"); mtgSpaceMusic.stop(); }
   return _m(i);
