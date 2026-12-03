@@ -24,7 +24,7 @@ ENGINE = os.path.join(ROOT, "4_ENGINE")
 OUT = os.path.join(ROOT, "3_BUILD")
 CODE = "MTG2A01_L02_S01"
 AUDIO_EXT = "ogg"
-KIT_AUDIO = os.path.join(HERE, "kit_audio")      # copied unchanged from HI02H11_L02_S05 (sfx, music, transition VO)
+KIT_AUDIO = os.path.join(HERE, "kit_audio")      # reused, pre-encoded audio copied unchanged
 CEL_KIT = os.path.join(ROOT, "celebration_kit")
 
 
@@ -377,7 +377,8 @@ def build_card():
     vo("vo_pt_tutorial", "ध्यान से देखिए और मेरे साथ जानिए। चलिए, शुरू करें!")
     vo("vo_pt_guided", "बहुत बढ़िया! अब हम साथ मिलकर शुरू करते हैं। चलिए, साथ में करें!")
     vo("vo_pt_practice", "वाह! अब आपकी बारी।")
-    vo("vo_well_done", "शाबाश! तुमने कूद-कूद कर गिनती सीख ली!")
+    closing_line = "बहुत बढ़िया, दोस्त! तुमने कमाल कर दिया!"
+    vo("vo_well_done", closing_line)
 
     slides = [
         slide("T1", "tutorial", "BRIDGE_TEACH", "", T1),
@@ -392,7 +393,7 @@ def build_card():
         slide("G7", "guided", "SEQ_FILL", Q7["ost"], Q7),
         slide("GAME", "practice", "SPACE_PODS", "", game()),
         {"id": "CEL", "phase": "mastery", "eis": "enactive", "type": "CELEBRATION",
-         "prompt_hi": "शाबाश! तुमने कूद-कूद कर गिनती सीख ली!",
+         "prompt_hi": closing_line,
          "audio": {"prompt": "vo_well_done", "sfx": "sfx_celebrate"}, "data": {}},
     ]
     # Natural animals belong to the lesson; the independent game's astronaut cast is unchanged.
@@ -462,11 +463,11 @@ def build_card():
 
 FFMPEG = shutil.which("ffmpeg")
 # file4's fixed clips, shipped unchanged: button / feedback / transition sounds, the lesson music and the
-# three recorded transition lines (same words as ours, so CARD.gate.title_cue_ms is file4's measurement)
+# three recorded transition lines. The closing line is P8's recording from HI02H09_L01_S01.
 KIT_IDS = ["sfx_celebrate", "sfx_correct", "sfx_wrong", "sfx_tap", "sfx_pop", "sfx_fb_correct",
            "sfx_fb_incorrect", "sfx_play_button", "sfx_next_button", "sfx_whoosh", "bgm_lesson",
-           "vo_pt_tutorial", "vo_pt_guided", "vo_pt_practice"]
-KIT_VO = {"vo_pt_tutorial", "vo_pt_guided", "vo_pt_practice"}
+           "vo_pt_tutorial", "vo_pt_guided", "vo_pt_practice", "vo_well_done"]
+KIT_VO = {clip for clip in KIT_IDS if clip.startswith("vo_")}
 
 
 def _stale(src, dst):
@@ -682,7 +683,8 @@ def main():
     # VO recording list (for a human re-record; Gemini TTS fills assets/Audio meanwhile)
     with open(os.path.join(HERE, "VO_RECORDING_LIST.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"# VO recording list — {CODE}\n\n{len(VO)} clips. File = `3_BUILD/assets/Audio/<id>.{AUDIO_EXT}`. "
-                "The three `vo_pt_*` transition lines are file4's recordings and are not re-recorded here.\n\n| id | line |\n|---|---|\n")
+                "The three `vo_pt_*` transition lines reuse file4's recordings. "
+                "`vo_well_done` reuses the celebration recording from HI02H09_L01_S01.\n\n| id | line |\n|---|---|\n")
         for k, v in VO.items():
             f.write(f"| `{k}` | {v} |\n")
     missing = [k for k in VO if not os.path.isfile(os.path.join(OUT, "assets", "Audio", f"{k}.{AUDIO_EXT}"))]

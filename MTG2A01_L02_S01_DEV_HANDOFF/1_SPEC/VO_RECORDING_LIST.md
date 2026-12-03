@@ -1,6 +1,6 @@
 # VO recording list — MTG2A01_L02_S01
 
-145 clips. File = `3_BUILD/assets/Audio/<id>.ogg`. The three `vo_pt_*` transition lines are file4's recordings and are not re-recorded here.
+145 clips. File = `3_BUILD/assets/Audio/<id>.ogg`. The three `vo_pt_*` transition lines reuse file4's recordings. `vo_well_done` reuses the celebration recording from HI02H09_L01_S01.
 
 | id | line |
 |---|---|
@@ -111,7 +111,7 @@
 | `vo_pt_tutorial` | ध्यान से देखिए और मेरे साथ जानिए। चलिए, शुरू करें! |
 | `vo_pt_guided` | बहुत बढ़िया! अब हम साथ मिलकर शुरू करते हैं। चलिए, साथ में करें! |
 | `vo_pt_practice` | वाह! अब आपकी बारी। |
-| `vo_well_done` | शाबाश! तुमने कूद-कूद कर गिनती सीख ली! |
+| `vo_well_done` | बहुत बढ़िया, दोस्त! तुमने कमाल कर दिया! |
 | `vo_g_n_23` | तेईस! |
 | `vo_g_n_25` | पच्चीस! |
 | `vo_g_n_27` | सत्ताईस! |
