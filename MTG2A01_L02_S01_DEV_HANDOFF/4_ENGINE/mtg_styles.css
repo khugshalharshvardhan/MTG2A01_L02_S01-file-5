@@ -334,7 +334,6 @@
 .sp-astro.dragging .sp-astro-in,.sp-astro.selected .sp-astro-in{animation:none;}
 .sp-badge{left:50%!important;top:auto!important;bottom:-8px;width:64px;height:64px;margin:0;transform:translateX(-50%);border:4px solid #fff;box-shadow:0 4px 0 rgba(17,60,81,.3);background:#173e5c;font-size:32px;line-height:1;}
 .sp-astro.selected .sp-badge{background:#fff1b0;box-shadow:0 0 0 5px rgba(255,241,176,.28),0 4px 0 rgba(17,60,81,.3);}
-.sp-astro.returning .sp-astro-in{animation:spReturn .4s ease-out;}
 .sp-astro.ghost{height:198px;width:130px;}
 .sp-astro.ghost .sp-astro-in,.sp-astro.ghost img{width:130px;}
 .sp-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;white-space:nowrap;background:none;}
@@ -342,12 +341,11 @@
 .sp-progress-dots{display:flex;gap:7px;}.sp-progress-dots i{width:10px;height:10px;border:2px solid #91b6c8;border-radius:50%;}.sp-progress-dots i.active{background:#fff2b8;border-color:#fff2b8;box-shadow:0 0 9px rgba(255,242,184,.5);}.sp-progress-dots i.done{background:#8de1d0;border-color:#8de1d0;}
 .sp-swiftie{width:94px;height:94px;left:22px;bottom:22px;border-width:4px;}
 .sp-audio{right:25px;top:25px;width:60px;height:60px;}.sp-audio:disabled{opacity:.55;cursor:default;}
-body.vo-lock .sp-astro{pointer-events:none!important;}
+body.vo-lock .sp-root :is(.sp-card,.sp-pod,.sp-astro){pointer-events:none!important;}
 @keyframes spDock{0%{scale:1;}35%{scale:.97 1.03;}70%{scale:1.025 .98;}100%{scale:1;}}
 @keyframes spReject{0%,100%{translate:0;}20%{translate:-6px;}45%{translate:6px;}70%{translate:-3px;}}
 @keyframes spEngine{from{scale:.85 .8;}to{scale:1.05 1.1;}}
-@keyframes spReturn{0%{scale:.96;}60%{scale:1.035;}100%{scale:1;}}
-@media(prefers-reduced-motion:reduce){.sp-pod,.sp-pod.fly{transition:none;}.sp-pod.snap,.sp-pod.wiggle,.sp-astro.returning .sp-astro-in,.sp-pod.engine-on .sp-engine{animation:none;}.sp-astro-in{animation:none;}.sp-pod.fly{transform:none;opacity:0;}.sp-puff{display:none;}}
+@media(prefers-reduced-motion:reduce){.sp-pod,.sp-pod.fly{transition:none;}.sp-pod.snap,.sp-pod.wiggle,.sp-pod.engine-on .sp-engine{animation:none;}.sp-astro-in{animation:none;}.sp-pod.fly{transform:none;opacity:0;}.sp-puff{display:none;}}
 
 /* One continuous spaceport fills the viewport, including the 16:9 letterbox margins.
    Scenery moves at two depths; the next dock slides in from the right. */
@@ -469,11 +467,17 @@ body.mtg-game{background:#55559a url(assets/Images/sc_space_playful.svg) center/
 .sp-card.call{animation:spCardCall .9s cubic-bezier(.3,1.6,.5,1);}
 @keyframes spCardFloat{0%,100%{translate:0 0;rotate:0deg;}30%{translate:0 -10px;rotate:-1.2deg;}65%{translate:0 -4px;rotate:1deg;}}
 @keyframes spCardCall{0%,100%{scale:1;}35%{scale:1.09;translate:0 -18px;}70%{scale:.98;}}
-/* Game: a wrong seat makes the pod's engine cough — flame flicker, shake and grey smoke */
+/* Game: a wrong seat makes the pod cough and the astronaut bounce back to the ground. */
 .sp-pod.sputter{animation:spReject .32s ease-in-out 3;}
 .sp-pod.sputter .sp-engine{animation:spCough .95s steps(1) both;}
 @keyframes spCough{0%{opacity:1;scale:.7 .6;}15%{opacity:0;}30%{opacity:1;scale:.9 .8;}45%{opacity:0;}62%{opacity:.8;scale:.6 .5;}80%,100%{opacity:0;}}
 .sp-pod .sp-puff{background:radial-gradient(circle at 35% 30%,#f4f6f8,#9aa6ad 75%);width:36px;height:36px;margin:-18px 0 0 -18px;top:92%;animation:spPuff .9s ease-out forwards;}
+.sp-astro.falling{z-index:30!important;transform-origin:50% 95%;pointer-events:none;}
+.sp-astro.walker.falling .sp-astro-in{animation:none;}
+.sp-fall-star{position:absolute;left:calc(50% - 7px);bottom:10px;width:14px;height:14px;pointer-events:none;
+ background:#ffdfa0;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);animation:spFallStar .36s ease-out both;}
+@keyframes spFallStar{from{opacity:1;}to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(65deg) scale(.45);}}
+.sp-astro.fall-impact .sp-badge{box-shadow:0 0 0 4px #fff0af,0 0 16px 7px #ffe5a380;}
 /* a right seat: gold sparks */
 .sp-spark{position:absolute;left:50%;top:40%;width:16px;height:16px;margin:-8px 0 0 -8px;z-index:5;pointer-events:none;background:#ffd84a;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);animation:spSpark .8s ease-out forwards;}
 @keyframes spSpark{0%{transform:translate(0,0) scale(.4) rotate(0);opacity:1;}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(160deg);opacity:0;}}
@@ -693,15 +697,18 @@ body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cov
 .sf-branch{width:570px;height:190px;}
 .sf-branch .br-leaf{transform-origin:192px 124px;}
 /* pages 8–10: the food on the last number box, and its eating */
-.sf-food{position:absolute;z-index:2;transform:translate(-50%,0);pointer-events:none;filter:drop-shadow(0 4px 3px rgba(60,40,20,.2));transform-origin:50% 100%;animation:sfFoodBob 2.6s ease-in-out infinite;}
+.sf-food{position:absolute;z-index:4;transform:translate(-50%,0);pointer-events:none;filter:drop-shadow(0 4px 3px rgba(60,40,20,.2));}
 .sf-food svg{width:100%;height:100%;display:block;overflow:visible;}
-@keyframes sfFoodBob{0%,100%{translate:0 0;}50%{translate:0 -3px;}}
+.sf-food.held{z-index:5;transform-origin:0 0;filter:drop-shadow(0 2px 1px rgba(60,40,20,.16));}
+.sf-paws-active{opacity:0;}
+.sf-paw-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.sf-paw-body{z-index:3;filter:drop-shadow(0 4px 4px rgba(0,0,0,.15));}
+.sf-paw-front{z-index:6;}
 .sf-crumb2{position:absolute;width:6px;height:5px;border-radius:2px;z-index:4;pointer-events:none;}
-.sf-eat-face2{position:absolute;z-index:4;pointer-events:none;opacity:0;transition:opacity .06s;overflow:visible;}
-.sf-eat-face2.on{opacity:1;}
-.sf-eat-face2 .ch{transform-box:fill-box;}
+.sf-eating-face{position:absolute;z-index:4;pointer-events:none;opacity:0;transition:opacity .08s;overflow:visible;}
+.sf-eating-face.on{opacity:1;}
+.sf-jaw{transform-origin:0 0;transform:scaleY(.03);}
 .sf-bigleaf.on-box{width:96px;height:65px;transition:none;}
-@media(prefers-reduced-motion:reduce){.sf-food{animation:none;}}
 /* page 7's branch: page 8's own branch art (mirrored), images placed by mtgBranch */
 .sf-branch{filter:drop-shadow(0 4px 4px rgba(40,60,20,.15));}
 .sf-branch img{position:absolute;display:block;max-width:none;}

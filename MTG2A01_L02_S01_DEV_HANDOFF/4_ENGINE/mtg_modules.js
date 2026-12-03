@@ -319,103 +319,384 @@ function mtgRabbitEat(stage, animal){
 }
 /* Pages 8–10 (user's reference, 2026-12-02): the food waits on the LAST number box from the start (a carrot for the
    rabbit, an acorn for the squirrel, a leaf for the earthworm); after the last answer the animal goes to it and eats it. */
-const MTG_FOOD = {   // the pages' own decoration art (make_food_props.py); w/h and bites in the picture's pixels
-  carrot: {img:"prop_food_carrot", w:627, h:858, dw:54, rot:0, hs:.78, bites:[[560,190,230],[470,350,95],[390,470,100],[310,590,105]]},   // the user's carrot, held as in the user's reference (leaves up by the mouth, tip down-left); eaten from the top
-  acorn:  {img:"prop_food_acorn",  w:81, h:110, dw:46, rot:0, hs:.85, bites:[[12,74,15],[18,94,16],[14,54,14],[34,106,16]]},
+// Attachment points and scalloped cutouts use the coordinates of the food illustration.
+// The last two numbers of a bite locate the edge that actually meets the lips.
+const MTG_FOOD = {
+  carrot: {img:"prop_food_carrot", w:627, h:858, dw:40, angle:9, biteAngle:-12, crumb:"#ff8a1f",
+    pickup:[[344,410],[170,435]], grip:[[235,655],[126,690]],
+    bites:[[454,168,291,234,282],[235,359,120,141,364],[226,490,140,100,485],[195,600,145,70,600]]},
+  acorn: {img:"prop_food_acorn", w:81, h:110, dw:34, angle:11, biteAngle:65, crumb:"#d99a4e",
+    pickup:[[62,41],[24,49]], grip:[[64,51],[38,60]],
+    bites:[[13,65,18,4,54],[28,81,19,24,81],[43,84,20,40,66],[56,76,20,44,64]]},
 };
-/* each eater's mouth in its own sprite (fractions of the image): a closed, chewing mouth is drawn there while it chews */
+// Food and paw anchors as fractions of the original artwork.
 const MTG_MOUTH = {
-  lesson_rabbit_nocarrot: {x:.652, y:.495, rx:.08, ry:.033, fur:"#f9e1cc", line:"#9c6a4e"},
-  lesson_rabbit_cute:     {x:.66, y:.572, rx:.04, ry:.03, fur:"#faecdc", line:"#9c6a4e"},   // page 8: the clean sitting rabbit, ears down
-  lesson_rabbit_user:     {x:.673, y:.488, rx:.055, ry:.024, fur:"#fae6d2", line:"#9c6a4e", paw:[.56,.63]},   // page 8: the user's rabbit
-  lesson_squirrel_cute:   {x:.757, y:.462, rx:.042, ry:.042, fur:"#fbd3a2", line:"#7a3b1c", paw:[.69,.71]},
+  lesson_rabbit_nocarrot: {x:.652, y:.495},
+  lesson_rabbit_cute: {x:.66, y:.572},
+  lesson_rabbit_user: {x:376 / 529, y:498 / 1024, paw:[.61,.70]},
+  lesson_squirrel_cute: {x:786 / 1024, y:341 / 714, paw:[.71,.73]},
 };
+
+// Trace the smile on each source sprite so the animated mouth blends into its muzzle.
+const MTG_EATING_FACE = {
+  lesson_rabbit_user: {
+    size:[529,1024], pose:"translate(348 479) rotate(-12) scale(40 44)", skin:["#f9e6d6","#fce9da"],
+    patch:"M299 479Q306 468 320 478Q347 492 369 462Q378 469 394 463L399 479Q385 501 379 523Q369 541 348 533Q328 527 299 479Z",
+    lip:"#9c5d48", cavity:"#682619", teeth:true,
+  },
+  lesson_squirrel_cute: {
+    size:[1024,714], pose:"translate(775 316) rotate(-3) scale(36 37)", skin:["#fbd6ab","#fcd4a6"],
+    patch:"M735 310Q741 299 750 307Q775 323 795 302Q808 308 819 299L818 324Q806 365 782 365Q758 362 735 310Z",
+    lip:"#995532", cavity:"#702c1c", teeth:true,
+  },
+  lesson_earthworm_green: {
+    size:[1024,630], pose:"translate(896 319) rotate(-8) scale(42 41)", skin:["#96e97a","#8cf06f"],
+    patch:"M850 315Q857 310 865 316Q896 337 931 311L945 303Q949 316 936 335Q925 373 902 374Q872 376 850 329Z",
+    lip:"#4f9227", cavity:"#693020", teeth:false,
+  },
+};
+
+function mtgEatingFace(animal, key, tok){
+  const art = MTG_EATING_FACE[key];
+  if(!art || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+  const face = document.createElementNS(MTG_SVG, "svg"), id = "eat" + tok;
+  face.setAttribute("class", "sf-eating-face");
+  face.setAttribute("viewBox", "0 0 " + art.size.join(" "));
+  face.setAttribute("preserveAspectRatio", "xMidYMax meet");
+  face.setAttribute("aria-hidden", "true");
+  face.innerHTML = `<defs>
+      <linearGradient id="${id}-fur" x2="0" y2="1">
+        <stop stop-color="${art.skin[0]}"/><stop offset="1" stop-color="${art.skin[1]}"/>
+      </linearGradient>
+      <filter id="${id}-blend" x="-.15" y="-.25" width="1.3" height="1.5">
+        <feGaussianBlur stdDeviation="3"/>
+      </filter>
+    </defs>
+    <g class="sf-eating-head">
+      <path d="${art.patch}" fill="url(#${id}-fur)" filter="url(#${id}-blend)"/>
+      <g transform="${art.pose}">
+      <path d="M-1 0Q0 .21 1 0Q0 .35 -1 0Z" fill="${art.lip}"/>
+      <g class="sf-jaw">
+        <path d="M-1 0Q0 .21 1 0C.74 .51 .54 1.03 0 1.03C-.57 1.03 -.82 .47 -1 0Z" fill="${art.lip}"/>
+        <path d="M-.92 .035Q0 .24 .92 .035C.66 .51 .46 .94 0 .94C-.48 .94 -.74 .46 -.92 .035Z" fill="${art.cavity}"/>
+        <path d="M-.51 .68C-.37 .49 -.07 .53 .02 .58C.18 .52 .42 .61 .48 .71Q.26 .91 0 .91Q-.29 .91 -.51 .68Z" fill="#d87168"/>
+        ${art.teeth ? '<path d="M-.26 .119Q0 .144 .28 .116L.25 .37Q.15 .43 .03 .38L0 .31L-.02 .38Q-.15 .42 -.24 .35Z" fill="#fff4df"/>' : ""}
+      </g>
+      </g>
+    </g>`;
+  const jaw = face.querySelector(".sf-jaw");
+  const head = face.querySelector(".sf-eating-head");
+  animal.parentNode.appendChild(face);
+  // Copy the sprite's layout and any in-flight body pose (such as the worm's lunge).
+  function follow(){
+    if(tok !== _mtgTok || !face.isConnected) return;
+    const style = getComputedStyle(animal);
+    face.style.cssText = `left:${style.left};top:${style.top};width:${style.width};height:${style.height};
+      transform:${style.transform};transform-origin:${style.transformOrigin}`;
+    requestAnimationFrame(follow);
+  }
+  follow();
+  let motion;
+  function animate(poses, duration){
+    motion?.cancel();
+    motion = jaw.animate(poses.map(([offset, opening]) => ({
+      offset, transform:`scaleY(${opening})`, easing:"ease-in-out",
+    })), {duration, fill:"forwards"});
+  }
+  return {
+    offset(x, y){ head.setAttribute("transform", `translate(${x} ${y})`); },
+    open(duration){
+      face.classList.add("on");
+      animate([[0, .05], [.30, .08], [.80, .89], [1, .82]], duration);
+    },
+    chew(duration){
+      // Quick bite closure, then smaller chews with a pause at the closed position.
+      animate([[0, .82], [.10, .03], [.23, .03], [.39, .42], [.49, .05],
+        [.58, .05], [.71, .29], [.82, .04], [.90, .13], [1, .03]], duration);
+    },
+    remove(){ face.remove(); motion?.cancel(); },
+  };
+}
 function mtgFood(stage, kind, x, baseY){
   const f = MTG_FOOD[kind], id = "fd" + _mtgTok, dh = f.dw * f.h / f.w;
-  const el = mtgEl("div", "sf-food sf-food-" + kind); el.setAttribute("aria-hidden", "true"); el.dataset.k = f.dw / f.w; el.dataset.kind = kind;
-  el.style.cssText = `left:${x}px;top:${baseY - dh + 4}px;width:${f.dw}px;height:${dh}px`;
+  const el = mtgEl("div", "sf-food sf-food-" + kind); el.setAttribute("aria-hidden", "true"); el.dataset.kind = kind;
+  el.style.cssText = `left:${x}px;top:${baseY - dh}px;width:${f.dw}px;height:${dh}px`;
   el.innerHTML = `<svg viewBox="0 0 ${f.w} ${f.h}"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="${f.w + 40}" height="${f.h + 40}">
       <rect x="-20" y="-20" width="${f.w + 40}" height="${f.h + 40}" fill="white"/>${f.bites.map(([bx, by, r]) => `<circle class="fd-bite" cx="${bx}" cy="${by}" r="${r}" fill="black" opacity="0"/>`).join("")}</mask></defs>
     <g mask="url(#${id})"><image href="${mtgImg(f.img)}" width="${f.w}" height="${f.h}"/></g></svg>`;
   stage.appendChild(el); return el;
 }
+
+// The original paws are cut out in sprite coordinates. Short, rounded forelegs connect
+// them to the shoulders when the animals reach or bring their food up to their mouths.
+// A painted torso fills only the areas revealed when the limbs leave their resting positions.
+const MTG_REWARD_ARMS = {
+  lesson_rabbit_user: {
+    step:9, lean:13, dip:[-45,48],
+    head:"M0 0H529V547L386 574Q353 587 299 596Q243 613 195 605Q141 603 96 579L0 565Z",
+    torso:"M200 590Q330 551 390 618Q413 654 404 715Q410 780 383 804H180Q171 772 180 722Q166 660 200 590Z",
+    fur:["#e8c5a6","#fae4cf","#eac8a9"],
+    far:{shoulder:[383,631], paw:[414,682], width:51, light:"#f7dfca", shade:"#c89e7d",
+      path:"M375 641Q396 628 421 627C450 627 463 650 462 681C461 708 446 732 421 737Q397 739 384 716Q367 684 375 641Z"},
+    near:{shoulder:[205,651], paw:[318,681], width:75, light:"#fce7d3", shade:"#bc906a", shadow:"#eed0b6",
+      path:"M173 641Q200 607 226 616Q245 626 259 651C286 638 305 632 326 645C351 659 348 691 339 711Q327 733 286 730C261 750 227 755 193 744C163 734 147 714 148 685Q149 659 173 641Z"},
+  },
+  lesson_squirrel_cute: {
+    step:19, lean:16, dip:[-83,60],
+    head:"M492 0H1024V373L838 407Q775 429 706 425Q636 426 586 404Q542 383 521 359Q509 333 512 305Q516 274 530 240L539 191Q514 185 505 165L493 129Z",
+    torso:"M543 414Q710 395 775 415C812 449 811 489 794 541Q785 591 755 611H580Q587 563 550 524Q529 493 543 414Z",
+    fur:["#ad582b","#d28a50","#bc632d"],
+    chest:"M699 415Q741 403 778 424Q789 464 789 500Q788 536 772 576Q765 596 755 611H633Q625 570 606 548Q653 531 675 484Z",
+    far:{shoulder:[772,455], paw:[775,526], width:56, light:"#df803e", shade:"#a85424",
+      path:"M778 413Q813 429 827 465C844 498 833 525 802 542Q771 560 750 544Q725 527 744 492Q751 467 769 461Z"},
+    near:{shoulder:[581,468], paw:[712,523], width:69, light:"#dc7a35", shade:"#9b451a", shadow:"#b95922",
+      path:"M552 445Q568 410 595 415Q620 426 642 454C676 458 714 474 733 497C750 518 735 551 709 555Q685 557 670 540Q626 548 588 531C560 517 551 496 548 472Z"},
+  },
+};
+
+function mtgRewardArms(animal, key, tok){
+  const art = MTG_REWARD_ARMS[key];
+  if(!art) return null;
+  const [w, h] = MTG_EATING_FACE[key].size, id = "paw" + tok;
+  const parent = animal.parentNode, ax = animal.offsetLeft, ay = animal.offsetTop;
+  const scale = Math.min(animal.offsetWidth / w, animal.offsetHeight / h);
+  const left = ax - w * scale / 2, top = ay + animal.offsetHeight - h * scale;
+  const originalTransform = animal.style.transform, originalOrigin = animal.style.transformOrigin;
+  const image = `<image href="${animal.currentSrc || animal.src}" width="${w}" height="${h}"/>`;
+  function layer(name, markup){
+    const svg = document.createElementNS(MTG_SVG, "svg");
+    svg.setAttribute("class", "sf-paw-art " + name);
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = markup;
+    parent.appendChild(svg);
+    return svg;
+  }
+  const arms = [art.far, art.near].map(arm => {
+    const {shoulder, paw} = arm;
+    const dx = paw[0] - shoulder[0], dy = paw[1] - shoulder[1];
+    const length = Math.hypot(dx, dy);
+    return {...arm, angle:Math.atan2(dy, dx) * 180 / Math.PI, length, wrist:length * .64};
+  });
+  const vacated = arms.map(arm => `<path d="${arm.path}"/>`).join("");
+  function paw(arm, name){
+    const frame = `translate(${arm.shoulder.join(" ")}) rotate(${arm.angle})`;
+    return `<defs>
+      <clipPath id="${id}-${name}"><path d="${arm.path}"/></clipPath>
+      <clipPath id="${id}-${name}-paw"><rect x="${arm.wrist}" y="${-h}" width="${w}" height="${2*h}" transform="${frame}"/></clipPath>
+    </defs>
+    <g class="sf-${name}-rest" clip-path="url(#${id}-${name})">${image}</g>
+    <g class="sf-grip-${name}"><g clip-path="url(#${id}-${name}-paw)"><g clip-path="url(#${id}-${name})">${image}</g></g></g>`;
+  }
+  function foreleg(arm, name){
+    return `<defs><linearGradient id="${id}-${name}-fur" gradientUnits="userSpaceOnUse" x1="0" x2="0">
+      <stop stop-color="${arm.light}"/><stop offset="1" stop-color="${arm.shadow || arm.shade}"/>
+    </linearGradient></defs>
+    <g class="sf-foreleg-${name}" fill="none" stroke-linecap="round">
+      <path stroke="${arm.shade}" stroke-width="${arm.width + 4}"/>
+      <path stroke="url(#${id}-${name}-fur)" stroke-width="${arm.width}"/>
+    </g>`;
+  }
+  const back = layer("sf-paw-body", `<defs>
+      <clipPath id="${id}-head"><path d="${art.head}"/></clipPath>
+      <filter id="${id}-arm-edge"><feGaussianBlur stdDeviation="3"/></filter>
+      <mask id="${id}-body" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}">
+        <rect width="${w}" height="${h}" fill="white"/>
+        <g fill="black" stroke="black" stroke-width="12" stroke-linejoin="round" filter="url(#${id}-arm-edge)">${vacated}</g>
+        <path fill="black" d="${art.head}"/>
+      </mask>
+      <linearGradient id="${id}-fur">
+        <stop stop-color="${art.fur[0]}"/><stop offset=".63" stop-color="${art.fur[1]}"/><stop offset="1" stop-color="${art.fur[2]}"/>
+      </linearGradient>
+      ${art.chest ? `<linearGradient id="${id}-chest" x2="12%" y2="100%">
+        <stop stop-color="#e9ac75"/><stop offset=".72" stop-color="#f8cc97"/><stop offset="1" stop-color="#f7cb98"/>
+      </linearGradient>` : ""}
+    </defs>
+    <g class="sf-paw-pose">
+      <path d="${art.torso}" fill="url(#${id}-fur)"/>
+      ${art.chest ? `<path d="${art.chest}" fill="url(#${id}-chest)"/>` : ""}
+      <g mask="url(#${id}-body)">${image}</g>
+      ${foreleg(arms[0], "far")}
+      ${foreleg(arms[1], "near")}
+      <g class="sf-dipping-head"><g clip-path="url(#${id}-head)">${image}</g></g>
+      ${paw(arms[0], "far")}
+    </g>`);
+  const front = layer("sf-paw-front", `<g class="sf-paw-pose">${paw(arms[1], "near")}</g>`);
+  const posers = [back, front].map(svg => svg.querySelector(".sf-paw-pose"));
+  const paws = [back.querySelector(".sf-grip-far"), front.querySelector(".sf-grip-near")];
+  const legs = ["far","near"].map((name,i) => {
+    const sleeve = back.querySelector(".sf-foreleg-" + name);
+    return {
+      sleeve, paths:[...sleeve.querySelectorAll("path")],
+      gradient:back.querySelector("#" + id + "-" + name + "-fur"),
+      idle:(i === 0 ? back : front).querySelector(".sf-" + name + "-rest"),
+    };
+  });
+  const head = back.querySelector(".sf-dipping-head");
+  const rest = arms.map(({paw:[x,y]}) => ({x:left + x * scale, y:top + y * scale}));
+  animal.style.transformOrigin = "50% 100%";
+  function draw(points, lean, foodAngle = 0, dip = 0){
+    const crouch = 1 - lean * .008, yScale = scale * crouch;
+    const bodyTop = top + h * (scale - yScale);
+    // The untouched sprite supplies the position of the mouth during the pickup.
+    animal.style.left = ax + lean + "px";
+    animal.style.transform = `translate(-50%,0) scaleY(${crouch})`;
+    posers.forEach(g => g.setAttribute("transform", `translate(${left + lean} ${bodyTop}) scale(${scale} ${yScale})`));
+    head.setAttribute("transform", `translate(${art.dip[0] * dip} ${art.dip[1] * dip})`);
+    arms.forEach(({shoulder:[x,y], paw:[px,py], angle:restAngle, length, wrist, width}, i) => {
+      const handX = (points[i].x - left - lean) / scale, handY = (points[i].y - bodyTop) / yScale;
+      // A small curl follows the lift. In particular, the far wrist doesn't follow the elbow's angle.
+      const turn = 18 * Math.tanh(((handY - py) * .18 + foodAngle * .45) / 18);
+      const radians = (restAngle + turn) * Math.PI / 180;
+      const ux = Math.cos(radians), uy = Math.sin(radians);
+      const wristX = handX - ux * (length - wrist), wristY = handY - uy * (length - wrist);
+      paws[i].setAttribute("transform", `translate(${handX} ${handY}) rotate(${turn}) translate(${-px} ${-py})`);
+      const dx = wristX - x, dy = wristY - y, span = Math.hypot(dx, dy);
+      // At the limit of the reach the shoulder rolls forward while the paw stays on the food.
+      const roll = 1 - Math.min(1, wrist * 1.10 / Math.max(span, 1));
+      const shoulderX = x + dx * roll, shoulderY = y + dy * roll;
+      const elbowX = (shoulderX + wristX) / 2;
+      const elbowY = (shoulderY + wristY) / 2 + Math.min(span * .14, width * .2);
+      const curve = `M${shoulderX} ${shoulderY} Q${elbowX} ${elbowY} ${wristX} ${wristY}`;
+      const blend = Math.min(1, Math.hypot(handX - px, handY - py) / 22);
+      const leg = legs[i];
+      leg.idle.setAttribute("opacity", 1 - blend);
+      leg.sleeve.setAttribute("opacity", blend);
+      paws[i].setAttribute("opacity", blend);
+      leg.paths.forEach(path => path.setAttribute("d", curve));
+      leg.gradient.setAttribute("y1", Math.min(shoulderY, wristY) - width / 2);
+      leg.gradient.setAttribute("y2", Math.max(shoulderY, wristY) + width / 2);
+    });
+  }
+  draw(rest, 0);
+  animal.classList.add("sf-paws-active");
+  return {
+    rest, draw, scale,
+    remove(){
+      back.remove(); front.remove();
+      animal.classList.remove("sf-paws-active"); animal.style.left = ax + "px";
+      animal.style.transform = originalTransform; animal.style.transformOrigin = originalOrigin;
+    },
+  };
+}
+
+function mtgRewardMotion(ms, tok, draw){
+  mtgAlive(tok);
+  if(!ms){ draw(1); return Promise.resolve(); }
+  const start = performance.now();
+  return new Promise((resolve, reject) => {
+    function frame(now){
+      if(tok !== _mtgTok){ reject(MTG_STOP); return; }
+      const t = Math.min(1, (now - start) / ms);
+      draw(t * t * (3 - 2 * t));
+      if(t < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
 async function mtgEatFood(animal, food, key, tok){
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bites = [...food.querySelectorAll(".fd-bite")], m = MTG_MOUTH[key];
-  // the chewing mouth: an overlay that follows the animal's box and transform
-  let face = null;
-  if(m){
-    face = document.createElementNS(MTG_SVG, "svg"); face.setAttribute("class", "sf-eat-face2"); face.setAttribute("viewBox", "0 0 100 100"); face.setAttribute("preserveAspectRatio", "none");
-    face.innerHTML = `<ellipse cx="${m.x * 100}" cy="${m.y * 100}" rx="${m.rx * 100}" ry="${m.ry * 100}" fill="${m.fur}"/>
-      <path class="ch" d="M${m.x * 100 - m.rx * 55},${m.y * 100 - m.ry * 15} q${m.rx * 27},${m.ry * 45} ${m.rx * 55},0 q${m.rx * 27},${m.ry * 45} ${m.rx * 55},0" fill="none" stroke="${m.line}" stroke-width="1" vector-effect="non-scaling-stroke" style="stroke-width:3px" stroke-linecap="round"/>`;
-    animal.parentNode.appendChild(face);
-    (function follow(){
-      if(tok !== _mtgTok || !face.isConnected) return;
-      const cs = getComputedStyle(animal);
-      face.style.left = animal.style.left; face.style.top = animal.offsetTop + "px"; face.style.width = animal.offsetWidth + "px"; face.style.height = animal.offsetHeight + "px";
-      face.style.transform = cs.transform === "none" ? "" : cs.transform; face.style.transformOrigin = cs.transformOrigin;
-      requestAnimationFrame(follow);
-    })();
-  }
-  const pose = (r, y, sx, sy) => `translate(-50%,${y}px) rotate(${r}deg) scale(${sx},${sy})`;
-  animal.style.transformOrigin = "50% 100%";
+  const face = mtgEatingFace(animal, key, tok);
+  const arms = mtgRewardArms(animal, key, tok);
+  const f = MTG_FOOD[food.dataset.kind], k = f.dw / f.w;
   const crumbs = (bx, by) => {
-    const fr = food.getBoundingClientRect(), pr = food.parentNode.getBoundingClientRect(), sc = fr.width / food.offsetWidth || 1;
     for(let i = 0; i < 5; i++){
-      const c = mtgEl("i", "sf-crumb2"); c.style.background = getComputedStyle(food).getPropertyValue("--crumb") || "#ff8a1f";
+      const c = mtgEl("i", "sf-crumb2"); c.style.background = f.crumb;
       c.style.left = bx + "px"; c.style.top = by + "px"; food.parentNode.appendChild(c);
       const dx = -10 - Math.random() * 26, dy = 16 + Math.random() * 30;
       c.animate([{transform:"translate(0,0) rotate(0)", opacity:1}, {transform:`translate(${dx}px,${dy}px) rotate(${dx * 9}deg)`, opacity:0}], {duration:650 + Math.random() * 200, easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish = () => c.remove();
     }
   };
-  const chew = async n => {
-    if(face) face.classList.add("on");
-    if(!reduced){
-      const fr = []; for(let i = 0; i <= n * 2; i++) fr.push({transform: i % 2 ? pose(0, 1.5, 1.03, .965) : pose(0, 0, 1, 1)});
-      animal.animate(fr, {duration: 260 * n, easing: "ease-in-out"});
-      if(face) face.querySelector(".ch").animate([{transform:"translateY(0)"}, {transform:"translateY(3px)"}, {transform:"translateY(0)"}], {duration:260, iterations:n});
-    }
-    await mtgWait(260 * n, tok);
-    if(face) face.classList.remove("on");
-  };
-  const MTG_CRUMB = {carrot:"#ff8a1f", acorn:"#d99a4e"};
-  const f = MTG_FOOD[food.dataset.kind], k = +food.dataset.k || 1;
-  food.style.setProperty("--crumb", MTG_CRUMB[food.dataset.kind] || "#ff8a1f");
-  // the food as a rigid piece: top-left corner at (left, top), turned by rot and scaled about that corner;
-  // at(L, P) gives the corner that puts its local point L (picture px) on the stage point P
-  const W = animal.offsetWidth, H = animal.offsetHeight, ax = parseFloat(animal.style.left) || 0, ay = animal.offsetTop;
+  const W = animal.offsetWidth, H = animal.offsetHeight, ax = animal.offsetLeft, ay = animal.offsetTop;
   const pt = fr => ({x: ax + (fr[0] - .5) * W, y: ay + fr[1] * H});
-  const paw = pt(m && m.paw || [.6, .66]), mouth = pt(m ? [m.x, m.y] : [.65, .5]);
-  const ROT = f.rot || 0, r = ROT * Math.PI / 180, sc = f.hs || .9;
-  const at = (L, P) => { const lx = L[0] * k * sc, ly = L[1] * k * sc; return {x: P.x - (lx * Math.cos(r) - ly * Math.sin(r)), y: P.y - (lx * Math.sin(r) + ly * Math.cos(r))}; };
-  const frame = (c, rot = ROT, s2 = sc) => ({left: c.x + "px", top: c.y + "px", transform: `rotate(${rot}deg) scale(${s2})`});
-  const settle = c => { food.getAnimations().forEach(a => a.cancel()); food.style.left = c.x + "px"; food.style.top = c.y + "px"; food.style.transform = `rotate(${ROT}deg) scale(${sc})`; };
-  const hold = at([f.w / 2, f.h / 2], paw);
-  let here = hold;
-  const move = async (to, ms) => {
-    if(!reduced) await food.animate([frame(here), frame(to)], {duration: ms, easing: "ease-in-out", fill: "forwards"}).finished.catch(()=>{});
-    settle(to); here = to;
+  const paw = pt(m?.paw || [.65,.67]), mouth = pt(m ? [m.x,m.y] : [.65,.5]);
+  const art = MTG_REWARD_ARMS[key];
+  const [dipX, dipY] = art?.dip || [0,0];
+  const bitePoint = arms ? {x:mouth.x + dipX * arms.scale, y:mouth.y + dipY * arms.scale} : mouth;
+  const dist = (pose, [x,y]) => {
+    const r = pose.angle * Math.PI / 180, s = pose.scale * k;
+    return {x:s * (x * Math.cos(r) - y * Math.sin(r)), y:s * (x * Math.sin(r) + y * Math.cos(r))};
   };
-  // the food leaves its corner and arcs up into the paws
-  const c0 = {x: food.offsetLeft - food.offsetWidth / 2, y: food.offsetTop};
-  food.style.animation = "none"; food.style.translate = "0 0"; food.style.transformOrigin = "0 0"; food.style.zIndex = "5";
-  food.style.left = c0.x + "px"; food.style.top = c0.y + "px"; food.style.transform = "none";
-  mtgSound("sfx_pop", .6);
-  if(!reduced) await food.animate([frame(c0, 0, 1), {...frame({x: (c0.x + hold.x) / 2, y: Math.min(c0.y, hold.y) - 40}, ROT / 2, (1 + sc) / 2), offset: .5}, frame(hold)],
-    {duration: 650, easing: "cubic-bezier(.4,0,.3,1)", fill: "forwards"}).finished.catch(()=>{});
-  settle(hold); mtgAlive(tok);
-  if(!reduced) await animal.animate([{transform:pose(0, 0, 1, 1)}, {transform:pose(0, 3, 1.05, .94), offset:.35}, {transform:pose(0, 0, 1, 1)}], {duration:320, easing:"ease-out"}).finished.catch(()=>{});   // a happy squeeze
-  for(const b of bites){
-    await move(at([+b.getAttribute("cx"), +b.getAttribute("cy")], mouth), 260);   // up to the mouth…
-    mtgAlive(tok);
-    b.setAttribute("opacity", "1"); mtgSound("sfx_eating", .8); crumbs(mouth.x, mouth.y + 6);   // …crunch
-    await move(hold, 320);                                                      // back down to the paws, chewing
-    await chew(3);
+  const at = (pixel, point, angle, scale = 1) => {
+    const offset = dist({angle,scale}, pixel);
+    return {x:point.x - offset.x, y:point.y - offset.y, angle, scale};
+  };
+  const grips = (pose, sockets = f.grip) => sockets.map(pixel => {
+    const p = dist(pose, pixel);
+    return {x:pose.x + p.x, y:pose.y + p.y};
+  });
+  const lerp = (a,b,t) => a + (b - a) * t;
+  const ground = {x:parseFloat(food.style.left) - f.dw / 2, y:parseFloat(food.style.top), angle:0, scale:1};
+  const hold = at(f.grip[1], paw, f.angle, .93);
+  const reachLean = art?.lean || 0;
+  let here = ground, lean = reachLean, headDip = 0;
+  function draw(pose, bodyLean, sockets, dip = 0){
+    food.style.left = pose.x + "px"; food.style.top = pose.y + "px";
+    food.style.transform = `rotate(${pose.angle}deg) scale(${pose.scale})`;
+    arms?.draw(grips(pose, sockets), bodyLean, pose.angle, dip);
+    face?.offset(dipX * dip, dipY * dip);
   }
-  // the last of it goes in; the food is gone
-  food.style.transition = "opacity .35s, transform .35s"; food.style.opacity = "0"; food.style.transform = `rotate(${f.rot || 0}deg) scale(.2)`;
-  await chew(2);
-  if(face) face.remove();
+  async function move(to, duration, {pickingUp = false, dip = 0} = {}){
+    await mtgRewardMotion(reduced ? 0 : duration, tok, t => draw({
+      x:lerp(here.x, to.x, t), y:lerp(here.y, to.y, t) - (pickingUp ? Math.sin(t * Math.PI) * 4 : 0),
+      angle:lerp(here.angle, to.angle, t), scale:lerp(here.scale, to.scale, t),
+    }, lerp(lean, 0, t), pickingUp ? f.pickup.map(([x,y],i) => {
+      // One paw remains planted while the other adjusts along the food.
+      const progress = Math.max(0, Math.min(1, t * 2 - i));
+      const regrip = progress * progress * (3 - 2 * progress);
+      return [lerp(x, f.grip[i][0], regrip), lerp(y, f.grip[i][1], regrip)];
+    }) : f.grip, lerp(headDip, dip, t)));
+    here = to; lean = 0; headDip = dip;
+  }
+
+  // Keep the reward on the strip until the paws close around it.
+  if(arms){
+    const targets = grips(ground, f.pickup);
+    await mtgRewardMotion(reduced ? 0 : 465, tok, t => arms.draw(arms.rest.map((p,i) => {
+      const reach = i === 0 ? t * t : t;
+      return {x:lerp(p.x, targets[i].x, reach), y:lerp(p.y, targets[i].y, reach) - Math.sin(reach * Math.PI) * 5};
+    }), t * reachLean));
+    await mtgWait(reduced ? 100 : 145, tok);
+  }
+  food.classList.add("held");
+  draw(ground, reachLean, f.pickup);
+  mtgSound("sfx_pop", .45);
+  await move(hold, 510, {pickingUp:true});
+  await mtgWait(270, tok);
+
+  for(const [i, b] of bites.entries()){
+    const reach = 320, chew = reduced ? 300 : 850;
+    const last = i === bites.length - 1;
+    const hit = f.bites[i].slice(3);
+    face?.open(reach);
+    await move(at(hit, bitePoint, f.biteAngle, i === 0 ? .93 : .80), reach, {dip:1});
+    mtgAlive(tok);
+    b.setAttribute("opacity", "1"); mtgSound("sfx_eating", .8);
+    const chewStart = performance.now();
+    face?.chew(chew);
+    if(!reduced) crumbs(bitePoint.x, bitePoint.y + 3);
+    await mtgWait(reduced ? 0 : 110, tok); // Let the jaws close before lowering the food.
+    if(last){
+      const end = {x:bitePoint.x + 2, y:bitePoint.y + 4};
+      food.style.transition = reduced ? "none" : "opacity .20s";
+      food.style.opacity = "0";
+      await move(at(f.grip[1], end, here.angle, .22), 235, {dip:1});
+      if(arms){
+        const released = grips(here);
+        await mtgRewardMotion(reduced ? 0 : 290, tok, t => {
+          arms.draw(arms.rest.map((p,i) => ({
+            x:lerp(released[i].x, p.x, t), y:lerp(released[i].y, p.y, t),
+          })), 0, lerp(here.angle, 0, t), 1 - t);
+          face?.offset(dipX * (1 - t), dipY * (1 - t));
+        });
+      }
+    } else await move(at(f.grip[1], paw, f.angle, i === 0 ? .93 : .80), 325);
+    await mtgWait(Math.max(0, chew - (performance.now() - chewStart)), tok);
+  }
+  arms?.remove();
+  face?.remove();
   animal.style.transform = "translate(-50%,0)";
   for(let i = 0; i < 3; i++){
     const h = mtgEl("span", "sf-heart", "♥"); h.style.left = (parseFloat(animal.style.left) + (i - 1) * 30) + "px"; h.style.top = (animal.offsetTop + 28) + "px";
@@ -475,20 +756,32 @@ async function mtgWormBite(el, leaf, tok){
   await mtgCrawl(el, x1, x2); mtgAlive(tok);
   el.classList.remove("idle");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // rear back, lunge in, CHOMP — a big bite leaves the leaf, crumbs fly — then chew, chew, chew
-  if(!reduced) await el.animate([{transform:"translate(-50%,0) rotate(0) scale(1)"},{transform:"translate(-50%,-6px) rotate(-6deg) scale(.96,1.04)",offset:.45},{transform:"translate(-50%,2px) rotate(4deg) scale(1.08,.94)"}],{duration:420,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"}).finished.catch(()=>{});
+  const face = mtgEatingFace(el, "lesson_earthworm_green", tok);
+  const rest = "translate(-50%,0) rotate(0) scale(1)";
+  const reach = "translate(-50%,13px) rotate(10deg) scale(1.05,.94)";
+  const biteMs = 420;
+  face?.open(biteMs);
+  let lunge;
+  if(!reduced){
+    lunge = el.animate([{transform:rest}, {transform:"translate(-50%,-5px) rotate(-4deg) scale(.98,1.02)",offset:.35},
+      {transform:reach}], {duration:biteMs,easing:"ease-in-out",fill:"forwards"});
+    await lunge.finished;
+  }
   mtgAlive(tok);
   leaf.classList.add("bitten"); mtgSound("sfx_eating", .75);
-  for(let i = 0; i < 6; i++){
-    const c = mtgEl("i", "sf-leafbit"); c.style.left = "8%"; c.style.top = (30 + i * 6) + "%"; leaf.appendChild(c);
-    const dx = -20 - Math.random() * 30, dy = 30 + Math.random() * 40;
-    c.animate([{transform:"translate(0,0) rotate(0)", opacity:1}, {transform:`translate(${dx}px,${dy}px) rotate(${dx * 6}deg)`, opacity:0}], {duration:700, easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish = () => c.remove();
-  }
   if(!reduced){
-    const frames = []; for(let i = 0; i <= 8; i++) frames.push({transform: i % 2 ? "translate(-50%,1px) rotate(4deg) scale(1.06,.95)" : "translate(-50%,0) rotate(4deg) scale(1,1)"});
-    await el.animate(frames, {duration:1300, easing:"ease-in-out"}).finished.catch(()=>{});
-    mtgSound("sfx_eating", .5);
-    await el.animate([{transform:"translate(-50%,0) rotate(4deg)"},{transform:"translate(-50%,-14px) rotate(0) scale(1.05)",offset:.5},{transform:"translate(-50%,0) rotate(0) scale(1)"}],{duration:600,easing:"ease-out"}).finished.catch(()=>{});
+    face?.chew(1100);
+    for(let i = 0; i < 6; i++){
+      const c = mtgEl("i", "sf-leafbit"); c.style.left = "8%"; c.style.top = (30 + i * 6) + "%"; leaf.appendChild(c);
+      const dx = -20 - Math.random() * 30, dy = 30 + Math.random() * 40;
+      c.animate([{transform:"translate(0,0) rotate(0)", opacity:1}, {transform:`translate(${dx}px,${dy}px) rotate(${dx * 6}deg)`, opacity:0}], {duration:700, easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish = () => c.remove();
+    }
+    await mtgWait(110, tok);
+    lunge.cancel();
+    el.animate([{transform:reach}, {transform:rest}], {duration:390,easing:"ease-out"});
+    await mtgWait(990, tok);
+    face?.remove();
+    await el.animate([{transform:rest},{transform:"translate(-50%,-14px) scale(1.05)",offset:.5},{transform:rest}],{duration:600,easing:"ease-out"}).finished;
   } else await mtgWait(800, tok);
   el.style.transform = "translate(-50%,0)"; el.classList.add("idle");
   mtgAlive(tok); await mtgWait(500, tok);
@@ -1113,11 +1406,15 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   let food = null, wormLeaf = null;
   function placeFood(){
     const bw = boxes[lastBox].offsetWidth;
-    // the animal lands with its BODY over the last block (the squirrel's tail hangs left); the food waits just past its
-    // face, so the two never overlap. body / right = the body's centre and the face's right edge, as fractions of the picture
+    // The squirrel's tail hangs left of the block. Place the reward beside the forepaws.
     const fit = ({lesson_squirrel_cute: {body: .62, right: .93}})[d.animal] || {body: .5, right: .97};
     landX = boxX(lastBox) - bw * .22 - (fit.body - .5) * animal.offsetWidth;
-    if(FOOD){ food = mtgFood(stage, FOOD, 0, strip.offsetTop - 6); food.style.left = (landX + (fit.right - .5) * animal.offsetWidth + 4 + food.offsetWidth / 2) + "px"; }
+    if(FOOD){
+      const f = MTG_FOOD[FOOD];
+      const x = landX + (fit.right - .5) * animal.offsetWidth + f.dw * .18;
+      food = mtgFood(stage, FOOD, x, strip.offsetTop - 4);
+      landX += MTG_REWARD_ARMS[d.animal]?.step || 0;
+    }
     if(worm){ wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box"); wormLeaf.style.left = (boxX(lastBox) + bw * .2) + "px"; wormLeaf.style.top = (strip.offsetTop + 2 - wormLeaf.offsetHeight) + "px"; }
   }
   let landX = 0;
@@ -1302,7 +1599,7 @@ SlideModules.SPACE_PODS = { mount(host, slide){
   $("stage").classList.add("mtg-game"); document.body.classList.add("mtg-game");
   const root = mtgEl("div", "sp-root"); $("stage").appendChild(root);
   const done = new Set();
-  let narrationBusy=false,levelRunning=false,travel=0,introDone=false;
+  let narrationPending=0,levelRunning=false,travel=0,introDone=false;
   const universe=mtgEl('div','sp-universe','<div class="sp-cosmos">'+MTG_SPACE_THEMES.map(k=>'<div class="sp-sky" data-k="'+k+'"></div>').join('')+'</div><div class="sp-rails"></div>');
   mtgSpaceDecor(universe);universe.dataset.theme='menu';
   universe.setAttribute('aria-hidden','true');document.body.prepend(universe);
@@ -1311,10 +1608,24 @@ SlideModules.SPACE_PODS = { mount(host, slide){
   mtgSpaceMusic.start();
   let lastAnimal=-Infinity;
   function animalSound(cast){if(performance.now()-lastAnimal<450)return;lastAnimal=performance.now();mtgSound(cast==='sp_frog'?'sfx_frog_croak':cast==='sp_rabbit'?'sfx_space_rabbit':'sfx_space_squirrel',.16);}
+  const narrationBusy = () => root.inert || isPlaying;
+  function setNarrating(on){
+    root.inert = on;
+    root.dataset.narrating = String(on);
+    root.querySelectorAll(".sp-card").forEach(card => { card.disabled = on || card.classList.contains("done"); });
+    mtgSpaceMusic.duck(on);
+  }
   let narrationQueue=Promise.resolve();
   const say = id=>{
-    const task=narrationQueue.then(async()=>{mtgAlive(tok);narrationBusy=true;root.dataset.narrating='true';mtgSpaceMusic.duck(true);
-      try{await mtgSay(id,tok);}finally{narrationBusy=false;root.dataset.narrating='false';mtgSpaceMusic.duck(false);}});
+    narrationPending++;
+    setNarrating(true);
+    const task = narrationQueue.then(()=>{
+      mtgAlive(tok);
+      return mtgSay(id,tok);
+    }).finally(()=>{
+      narrationPending--;
+      if(!narrationPending && tok === _mtgTok) setNarrating(false);
+    });
     narrationQueue=task.catch(()=>{});return task;
   };
   const CAST_ART={sp_frog:'spaceport_frog',sp_rabbit:'spaceport_rabbit',sp_squirrel:'spaceport_squirrel'};
@@ -1360,7 +1671,7 @@ SlideModules.SPACE_PODS = { mount(host, slide){
     if(menuNudges >= 2) return;
     menuIdle = setTimeout(async()=>{
       if(tok !== _mtgTok || levelRunning || !scene.querySelector('.sp-menu')) return;
-      if(narrationBusy){ armMenuIdle(); return; }
+      if(narrationBusy()){ armMenuIdle(); return; }
       menuNudges++;
       const cards = [...scene.querySelectorAll('.sp-card:not(.done)')];
       cards.forEach((c, k)=> setTimeout(()=> mtgPulse(c, 'call', 900), k * 220));   // the cards call first…
@@ -1378,14 +1689,14 @@ SlideModules.SPACE_PODS = { mount(host, slide){
     g.levels.forEach((L, i)=>{
       const c = mtgEl("button", "sp-card c" + i + (done.has(i) ? " done" : "")); c.type = "button";
       c.style.setProperty("--i", i);
-      c.disabled=done.has(i);c.setAttribute('aria-label',L.label+(done.has(i)?', पूर्ण':', शुरू करें'));
+      c.disabled=root.inert||done.has(i);c.setAttribute('aria-label',L.label+(done.has(i)?', पूर्ण':', शुरू करें'));
       const art = mtgEl("div", "sp-card-art");
       const pod = mtgEl("img", "sp-card-pod"); pod.src = 'assets/Images/spaceport_pod.svg';pod.alt='';
       art.appendChild(rider(L.cast, "sp-card-animal")); art.appendChild(pod); art.appendChild(mtgEl("span", "sp-card-flame"));   // the rocket hovers on a little flame
       c.appendChild(art);
       c.appendChild(mtgEl("div", "sp-card-lbl", L.label));
       if(done.has(i)) c.appendChild(mtgEl("div", "sp-card-badge", "★"));
-      c.onclick = ()=>{ if(done.has(i)||levelRunning || tok !== _mtgTok) return;levelRunning=true;clearTimeout(menuIdle);sfxTap();mtgSound('sfx_space_ready',.18);runLevel(i); };
+      c.onclick = ()=>{ if(c.disabled||narrationBusy()||levelRunning||tok!==_mtgTok)return;levelRunning=true;clearTimeout(menuIdle);sfxTap();mtgSound('sfx_space_ready',.18);runLevel(i); };
       row.appendChild(c);
     });
     scene.appendChild(row);
@@ -1410,52 +1721,68 @@ SlideModules.SPACE_PODS = { mount(host, slide){
       scene.appendChild(pods);
       const ground = mtgEl("div", "sp-ground");
       const pool = shuffle(R.seq.filter((n, i) => !R.prefilled.includes(i)).concat(R.distractors));
-      const W = 1333 - 190, x0 = 95, gap = W / pool.length;
-      const slots = pool.map((n, k)=> x0 + gap * k + gap / 2 - 75);          // resting places on the ground
+      const slotCount = pool.length + 1;
+      const gap = (1333 - 190) / slotCount;
+      const slots = Array.from({length:slotCount}, (_, k) => 95 + gap * (k + .5) - 75);
+      const spare = Math.floor(pool.length / 2);
       const walkers = pool.map((n, k)=>{
-        const a = astronaut(L.cast, n, "walker"); a.style.left = slots[k] + "px";
-        a._x = slots[k]; a._slot = k; a.dataset.home = String(slots[k]);
-        a.style.setProperty("--sway-delay",(-k*.7)+"s");if(!reduced())a.style.left="1400px";
+        const a = astronaut(L.cast, n, "walker");
+        a._slot = k < spare ? k : k + 1;
+        a._x = slots[a._slot]; a.dataset.home = String(a._x);
+        a.style.left = (a._x + (reduced() ? 0 : 1333)) + "px";
+        a.style.setProperty("--sway-delay",(-k*.7)+"s");
         ground.appendChild(a); return a;
       });
       scene.appendChild(ground);
       let finished = false, idleT = null, busyVo = true, wrongs = 0;
-      let selected = null, tapLocked = false;
-      // Waiting animals travel: every couple of seconds one hops to an empty place or two swap places.
-      // The whole lane holds still while the child points, selects, drags or a hint is showing.
+      let selected = null, tapLocked = false, recovering = false, dismissHint = null;
+      const entryMs = 900 + (walkers.length - 1) * 180;
+      // Move one astronaut at a time into a neighboring empty space so no paths cross.
       let arrival=0, pausedAt=0, pausedTotal=0, nextTrip=0;
       ground.dataset.entering="true";
+      const canInteract = () => tok === _mtgTok && !finished && !busyVo && !recovering && !scene.inert &&
+        !narrationBusy() && ground.dataset.entering !== "true";
+      const dragging = () => !!ground.querySelector(".dragging");
       const waiting = () => walkers.filter(w => !w.classList.contains("snapped"));
+      function park(w, x){
+        w._x = x; w._trip = null;
+        w.style.left = x + "px"; w.style.translate = "";
+        w.classList.remove("travelling");
+        w.querySelector("img").style.scale = "";
+      }
       function startTrip(w, slot, clock){
         const to = slots[slot], dist = Math.abs(to - w._x);
-        w._slot = slot; if(dist < 2) return;
+        w._slot = slot; w.dataset.home = String(to);
         w._trip = {from:w._x, to, t0:clock, dur:500 + dist * 2.4, hops:Math.max(1, Math.round(dist / 150))};
         w.classList.add("travelling"); w.style.zIndex = String(7 + Math.round(Math.random() * 3));
         const img = w.querySelector("img"); if(img) img.style.scale = to < w._x ? "-1 1" : "";
       }
       function planTrip(clock){
-        const free = waiting().filter(w => !w._trip);
-        if(!free.length) return;
-        const used = new Set(waiting().map(w => w._slot));
-        const empty = slots.map((_, i) => i).filter(i => !used.has(i));
-        const w = free[Math.floor(Math.random() * free.length)];
-        if(empty.length && (Math.random() < .6 || free.length < 2)){ startTrip(w, empty[Math.floor(Math.random() * empty.length)], clock); return; }
-        const others = free.filter(o => o !== w);
-        if(!others.length) return;
-        const o = others[Math.floor(Math.random() * others.length)], a = w._slot;
-        startTrip(w, o._slot, clock); startTrip(o, a, clock);
+        const available = waiting();
+        if(available.some(w => w._trip)) return;
+        const occupied = new Set(available.map(w => w._slot));
+        const moves = available.flatMap(w => [w._slot - 1, w._slot + 1]
+          .filter(slot => slot >= 0 && slot < slots.length && !occupied.has(slot))
+          .map(slot => [w, slot]));
+        if(!moves.length) return;
+        const [walker, slot] = moves[Math.floor(Math.random() * moves.length)];
+        startTrip(walker, slot, clock);
       }
       function moveAnimals(now){
         if(tok!==_mtgTok||!ground.isConnected||finished)return;
-        const elapsed=now-arrival,entering=!reduced()&&elapsed<900+(walkers.length-1)*180;
+        const elapsed=now-arrival, entering=!reduced()&&elapsed<entryMs;
+        const wasEntering = ground.dataset.entering === "true";
         ground.dataset.entering=String(entering);
-        const paused=ground.classList.contains("hinting")||!!ground.querySelector(".dragging,.selected,.walker:hover,.walker:focus-visible");
+        const paused=recovering||narrationBusy()||!!dismissHint||!!ground.querySelector(".dragging,.selected,.walker:hover,.walker:focus-visible");
         if(paused&&!pausedAt)pausedAt=now;
         if(!paused&&pausedAt){pausedTotal+=now-pausedAt;pausedAt=0;}
         const clock=now-arrival-pausedTotal;
         if(entering){
-          walkers.forEach((w,k)=>{const t=Math.max(0,Math.min(1,(elapsed-k*180)/900)),ease=1-Math.pow(1-t,3);w.style.left=(w._x+(1400-w._x)*(1-ease))+"px";});
+          const offset = 1333 * Math.pow(1 - elapsed / entryMs, 3);
+          walkers.forEach(w => { w.style.left = (w._x + offset) + "px"; });
           nextTrip=clock+1400;
+        }else if(wasEntering){
+          walkers.forEach(w => { w.style.left = w._x + "px"; });
         }else if(!paused&&!reduced()){
           if(clock>=nextTrip){planTrip(clock);nextTrip=clock+1700+Math.random()*1300;}
           waiting().forEach(w=>{
@@ -1463,7 +1790,7 @@ SlideModules.SPACE_PODS = { mount(host, slide){
             const u=Math.min(1,(clock-tr.t0)/tr.dur),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
             w._x=tr.from+(tr.to-tr.from)*e;w.style.left=w._x+"px";
             w.style.translate="0 "+(-16*Math.abs(Math.sin(Math.PI*tr.hops*u)))+"px";
-            if(u>=1){w._x=tr.to;w._trip=null;w.style.translate="";w.classList.remove("travelling");const img=w.querySelector("img");if(img)img.style.scale="";}
+            if(u>=1)park(w,tr.to);
           });
         }
         ground.classList.toggle("motion-paused",paused);
@@ -1478,43 +1805,107 @@ SlideModules.SPACE_PODS = { mount(host, slide){
         podEls.forEach(p => p.classList.remove("select-target"));
       }
       const needed = () => podEls.filter(p => !p.classList.contains("filled"));
-      // the next animal, faint, floats to its pod and back: a hint, never the answer
       function ghost(withHand){
-        const target = needed()[0]; if(!target || finished) return;
+        if(dismissHint || finished || selected || dragging() || (!withHand && !canInteract())) return;
+        const target = needed()[0]; if(!target) return;
         const n = R.seq[+target.dataset.i];
         const src = walkers.find(w => +w.dataset.n === n && !w.classList.contains("snapped"));
         if(!src) return;
         target.classList.add("cue");
+        src.classList.add("hinted");
+        ground.classList.add("hinting", "motion-paused");
+        let timer, gh, flight;
+        dismissHint = () => {
+          clearTimeout(timer);
+          flight?.cancel();
+          gh?.remove();
+          src.classList.remove("hinted");
+          target.classList.remove("cue");
+          ground.classList.remove("hinting");
+          dismissHint = null;
+        };
         if(reduced()){
-          src.classList.add('selected');
-          setTimeout(()=>{src.classList.remove('selected');target.classList.remove('cue');},2200);
+          timer = setTimeout(dismissHint, 2200);
           return;
         }
-        ground.classList.add("hinting");
-        const gh = astronaut(L.cast, n, "ghost");
+        gh = astronaut(L.cast, n, "ghost");
+        if(withHand){ const hand = mtgEl("img", "sp-ghost-hand"); hand.src = "assets/UI/nudge_hand_new.svg"; hand.alt = ""; gh.appendChild(hand); }
+        gh.setAttribute("aria-hidden", "true");
+        root.appendChild(gh);
         const sr = src.getBoundingClientRect(), tr = target.getBoundingClientRect(), rr = root.getBoundingClientRect();
         const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
-        const sx = (sr.left - rr.left) / sc, sy = (sr.top - rr.top) / sc;
-        const tx = (tr.left - rr.left + tr.width / 2) / sc - 65, ty = (tr.top - rr.top) / sc;
-        gh.style.left = sx + "px"; gh.style.top = sy + "px";
-        if(withHand){ const hand = mtgEl("img", "sp-ghost-hand"); hand.src = "assets/UI/nudge_hand_new.svg"; gh.appendChild(hand); }
-        root.appendChild(gh); mtgPulse(src, "hinted", 2800);
+        const half = gh.offsetWidth / 2;
+        const sx = (sr.left + sr.width / 2 - rr.left) / sc - half, sy = (sr.top - rr.top) / sc;
+        const tx = (tr.left + tr.width / 2 - rr.left) / sc - half, ty = (tr.top - rr.top) / sc;
+        // Rise clear of the ground row before moving sideways, then enter the target from below.
+        const laneY = (Math.min(...waiting().map(w => w.getBoundingClientRect().top)) - rr.top) / sc - gh.offsetHeight - 14;
         const at = (o, x, y, op) => ({ offset:o, left:x + "px", top:y + "px", opacity:op });
-        gh.animate([at(0, sx, sy, 0), at(.12, sx, sy, .62), at(.48, tx, ty - 10, .62), at(.6, tx, ty - 10, .62), at(.94, sx, sy, .5), at(1, sx, sy, 0)],
-          { duration: 2800, easing: "ease-in-out" }).onfinish = ()=>{ gh.remove(); target.classList.remove("cue"); ground.classList.remove("hinting"); };
+        flight = gh.animate([at(0, sx, sy, 0), at(.16, sx, laneY, .62),
+          at(.38, tx, laneY, .62), at(.48, tx, ty - 10, .62), at(.59, tx, ty - 10, .62),
+          at(.68, tx, laneY, .62), at(.87, sx, laneY, .62), at(1, sx, sy, 0)],
+          {duration:2800,easing:"ease-in-out",fill:"both"});
+        flight.onfinish = dismissHint;
       }
       function armIdle(){
         clearTimeout(idleT);
         if(finished) return;
         idleT = setTimeout(()=>{
           if(tok !== _mtgTok || finished) return;
-          if(!busyVo && !narrationBusy && !selected) ghost(false);
+          ghost(false);
           armIdle();
         }, g.inactivity_ms);
       }
+      async function tumble(tile, zone){
+        const restoreFocus = zone.matches(":focus-visible");
+        const duration = 1040, impact = .60;
+        recovering = true;
+        scene.inert = true;
+        ground.classList.add("motion-paused");
+        park(tile, slots[tile._slot]);
+        tile.classList.add("falling");
+        let flight;
+        try{
+          if(!reduced()){
+            const body = tile.getBoundingClientRect(), pod = zone.getBoundingClientRect();
+            const scale = body.width / tile.offsetWidth || 1;
+            const x = (pod.left + pod.width / 2 - body.left - body.width / 2) / scale;
+            const y = (pod.top + pod.height * .55 - body.top - body.height / 2) / scale;
+            const direction = x < 0 ? 1 : -1;
+            const high = -tile.offsetHeight - 40;
+            const frame = (offset, dx, dy, tilt, sx, sy, easing = "ease-in-out") => ({
+              offset, easing, transform:`translate(${dx}px,${dy}px) rotate(${tilt * direction}deg) scale(${sx},${sy})`,
+            });
+            // Travel back above the row, then fall straight into the astronaut's own space.
+            flight = tile.animate([
+              frame(0, x, y, 0, 1.05, 1.05),
+              frame(.12, x - direction * 12, y - 22, -15, .96, 1.03),
+              frame(.25, x * .85, high, 24, 1, 1),
+              frame(.46, 0, high, -19, 1, 1, "cubic-bezier(.55,0,1,.45)"),
+              frame(impact, 0, 0, 6, 1.10, .80, "ease-out"),
+              frame(.74, 0, -33, -10, .97, 1.04, "ease-in"),
+              frame(.86, 0, 0, 5, 1.06, .92),
+              frame(1, 0, 0, 0, 1, 1),
+            ], {duration,fill:"both"});
+          }
+          mtgSound("sfx_space_tumble", .55);
+          await mtgWait(Math.round(duration * impact), tok);
+          if(flight) burst(tile, "sp-fall-star", 5, 52, -36, 360);
+          mtgPulse(tile, "fall-impact", 380);
+          await mtgWait(Math.round(duration * (1 - impact)), tok);
+        } finally {
+          flight?.cancel();
+          tile.classList.remove("falling");
+          recovering = false;
+          if(tok === _mtgTok && !finished){
+            scene.inert = false;
+            if(restoreFocus) tile.focus({preventScroll:true});
+          }
+        }
+      }
       function gradeDrop(zone, tile){
-          if(busyVo||finished||scene.inert)return;
+          if(!canInteract()||!podEls.includes(zone))return;
           if(zone.classList.contains("filled") || tile.classList.contains("snapped")) return;
+          dismissHint?.();
           clearSelection();
           if(tok !== _mtgTok || finished) return;
           clearTimeout(idleT);
@@ -1534,11 +1925,13 @@ SlideModules.SPACE_PODS = { mount(host, slide){
           } else {
             wrongs++;
             status.textContent = "फिर कोशिश कीजिए।";
-            mtgSound('sfx_space_sputter',.4); mtgPulse(tile,'returning',450);
             mtgPulse(zone, "sputter", 950); burst(zone, "sp-puff", 12, 70, 46, 900);
             SwiftPAL.emit("space_drop_wrong", { slide_id: slide.id, step: L.step, round: r + 1, n, pod: i });
-            if(wrongs % g.ghost_after_wrong === 0) setTimeout(()=>{ if(tok === _mtgTok) ghost(false); }, 900);
-            armIdle();
+            mtgRun(async()=>{
+              await tumble(tile, zone);
+              if(wrongs % g.ghost_after_wrong === 0) ghost(false);
+              armIdle();
+            });
           }
       }
       const keyActivate = fn => e => {
@@ -1550,7 +1943,7 @@ SlideModules.SPACE_PODS = { mount(host, slide){
         p.setAttribute("aria-disabled", String(filled));
         p.setAttribute("aria-label", filled ? String(R.seq[i]) + ", भरा हुआ यान" : "खाली यान " + (i + 1));
         const activate = () => {
-          if(!selected || finished || tapLocked || busyVo || scene.inert || p.classList.contains("filled")) return;
+          if(!canInteract() || !selected || tapLocked || dragging() || p.classList.contains("filled")) return;
           tapLocked = true; gradeDrop(p, selected);
           setTimeout(() => { tapLocked = false; }, 650);
         };
@@ -1560,7 +1953,8 @@ SlideModules.SPACE_PODS = { mount(host, slide){
         w.setAttribute("role", "button"); w.setAttribute("aria-pressed", "false"); w.tabIndex = 0;
         w.setAttribute("aria-label", String(w.dataset.n) + ", जानवर चुनिए");
         const select = () => {
-          if(finished || busyVo || scene.inert || ground.dataset.entering==="true" || w.classList.contains("snapped")) return;
+          if(!canInteract() || dragging() || w.classList.contains("snapped")) return;
+          dismissHint?.();
           const wasSelected = selected === w; clearSelection();
           if(!wasSelected){
             animalSound(L.cast);
@@ -1571,14 +1965,15 @@ SlideModules.SPACE_PODS = { mount(host, slide){
           }
         };
         // The engine distinguishes taps from drags for mouse and touch, including preventDefault.
-        const gate=e=>{if(ground.dataset.entering==="true"||finished||scene.inert||busyVo){e.preventDefault();e.stopImmediatePropagation();}};
+        const gate=e=>{if(!canInteract()||dragging()){e.preventDefault();e.stopImmediatePropagation();}};
         w.addEventListener("mousedown",gate,true);w.addEventListener("touchstart",gate,{capture:true,passive:false});
-        makeDraggable(w, gradeDrop, {onTap:select, onPick:()=>{clearSelection();if(!busyVo&&!narrationBusy)animalSound(L.cast);}});
+        makeDraggable(w, gradeDrop, {onTap:select, onPick:()=>{
+          dismissHint?.();clearSelection();animalSound(L.cast);armIdle();
+        }});
         w.onkeydown = keyActivate(select);
-        w.addEventListener("mousedown", ()=> clearTimeout(idleT)); w.addEventListener("touchstart", ()=> clearTimeout(idleT), { passive: true });
       });
       async function complete(){
-        finished = true;root.dataset.playable='false'; clearTimeout(idleT);
+        finished = true;root.dataset.playable='false'; dismissHint?.(); clearTimeout(idleT);
         try{
           await mtgWait(300, tok);
           SwiftPAL.emit("space_round_done", { slide_id: slide.id, step: L.step, round: r + 1 });
@@ -1618,7 +2013,7 @@ SlideModules.SPACE_PODS = { mount(host, slide){
         if(r>0)mtgSound('sfx_space_ready',.14);
         mtgRun(async()=>{
         await mtgWait(300, tok);
-        const settle=()=>mtgWait(reduced()?0:Math.max(0,arrival+900+(walkers.length-1)*180-performance.now()),tok);
+        const settle=()=>mtgWait(reduced()?0:Math.max(0,arrival+entryMs-performance.now()),tok);
         if(!introDone && R.vo){
           // once per game: who is already seated, then one demonstration with one short line
           introDone = true; busyVo = true;
@@ -1659,8 +2054,9 @@ SlideModules.SPACE_PODS = { mount(host, slide){
     });
   }
 
+  setNarrating(true);
   menu();
-  mtgRun(async()=>{ await mtgWait(400, tok);if(!scene.querySelector('.sp-menu'))return;await say(g.title_vo);armMenuIdle(); });
+  mtgRun(async()=>{ await mtgWait(400, tok);await say(g.title_vo);armMenuIdle(); });
 }};
 /* leaving the game by any other route (dev jump) must not strand the full-screen layer */
 (function(){ const _m = mountSlide; window.mountSlide = mountSlide = function(i){

@@ -93,6 +93,25 @@ def sputter():
     mix(buf, .35 * np.sin(2*np.pi*(320 - 500*t)*t) * env(len(t), .01, .12), .62)
     save("sfx_space_sputter", buf, .75)
 
+# ---- sfx_space_tumble: a squeaky slide and two soft springs, timed to the landings
+def tumble():
+    buf = np.zeros(int(1.04 * SR))
+
+    def slide(start, dur, high, low, decay, level):
+        t = np.arange(int(dur * SR)) / SR
+        f = low + (high - low) * np.exp(-4 * t / dur)
+        f *= 1 + .05 * np.sin(2 * np.pi * 16 * t)
+        phase = 2 * np.pi * np.cumsum(f) / SR
+        fade = np.clip((dur - t) / .025, 0, 1)
+        tone = np.sin(phase) + .22 * np.sin(2 * phase) + .08 * np.sin(3 * phase)
+        mix(buf, level * tone * env(len(t), .008, decay) * fade, start)
+
+    slide(0, .13, 620, 850, .12, .32)        # surprised squeak
+    slide(.13, .49, 760, 225, .34, .56)      # falling slide
+    slide(.624, .24, 415, 118, .08, .85)     # landing boing
+    slide(.894, .14, 490, 174, .045, .44)    # small rebound
+    save("sfx_space_tumble", buf, .78)
+
 # ---- sfx_munch: one crunchy carrot bite (G5's rabbit eats its carrot) — two quick bright crackles
 def munch():
     import random; prng = random.Random(11)
@@ -125,4 +144,5 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["munch"]: munch(); sys.exit()
     if sys.argv[1:] == ["foley"]: wings(); wriggle(); sys.exit()
-    bgm(); chime(); twinkle(); sputter(); munch(); wings(); wriggle()
+    if sys.argv[1:] == ["tumble"]: tumble(); sys.exit()
+    bgm(); chime(); twinkle(); sputter(); tumble(); munch(); wings(); wriggle()
