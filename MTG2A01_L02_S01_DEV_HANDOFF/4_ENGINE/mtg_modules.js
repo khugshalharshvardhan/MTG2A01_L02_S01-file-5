@@ -1445,10 +1445,6 @@ SlideModules.SEQ_FILL = { mount(host, slide){
       wormLeaf.style.left = (lb.offsetLeft + (1271 - 1191) * s) + "px";
       wormLeaf.style.top = (strip.offsetTop + 17 * s - H) + "px";
     }
-<<<<<<< HEAD
-    if(worm){ const bw = boxes[lastBox].offsetWidth; wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box"); wormLeaf.style.left = (boxX(lastBox) + bw * .2) + "px"; wormLeaf.style.top = (strip.offsetTop + 2 - wormLeaf.offsetHeight) + "px"; }
-=======
->>>>>>> ac02317 (all last changes)
   }
   function landingX(i){
     const center = boxX(i);

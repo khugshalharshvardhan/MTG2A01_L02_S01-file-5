@@ -5207,7 +5207,7 @@ body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cov
 .sf-animal{top:47px;height:146px;max-width:240px;}
 .sf-animal.sf-worm{max-width:260px;}
 /* → appears only when it can be pressed; once shown, a speaker replay keeps it visible but greyed and disabled */
-.nav-btn:not(.active):not(.vo-wait){visibility:hidden;}
+.nav-btn:not(.active):not(.vo-wait):not(.nav-seen){visibility:hidden;}   /* nav-seen: already shown on this page → stays, greyed (R10-P) */
 .nav-btn.vo-wait{visibility:visible;animation:none!important;cursor:default;}
 
 /* File9's art-card frame and round play button, with this lesson's pond. */
@@ -23228,10 +23228,6 @@ SlideModules.SEQ_FILL = { mount(host, slide){
       wormLeaf.style.left = (lb.offsetLeft + (1271 - 1191) * s) + "px";
       wormLeaf.style.top = (strip.offsetTop + 17 * s - H) + "px";
     }
-<<<<<<< HEAD
-    if(worm){ const bw = boxes[lastBox].offsetWidth; wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box"); wormLeaf.style.left = (boxX(lastBox) + bw * .2) + "px"; wormLeaf.style.top = (strip.offsetTop + 2 - wormLeaf.offsetHeight) + "px"; }
-=======
->>>>>>> ac02317 (all last changes)
   }
   function landingX(i){
     const center = boxX(i);

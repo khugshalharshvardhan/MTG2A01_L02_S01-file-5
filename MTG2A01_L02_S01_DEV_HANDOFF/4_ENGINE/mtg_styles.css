@@ -717,5 +717,5 @@ body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cov
 .sf-animal{top:47px;height:146px;max-width:240px;}
 .sf-animal.sf-worm{max-width:260px;}
 /* → appears only when it can be pressed; once shown, a speaker replay keeps it visible but greyed and disabled */
-.nav-btn:not(.active):not(.vo-wait){visibility:hidden;}
+.nav-btn:not(.active):not(.vo-wait):not(.nav-seen){visibility:hidden;}   /* nav-seen: already shown on this page → stays, greyed (R10-P) */
 .nav-btn.vo-wait{visibility:visible;animation:none!important;cursor:default;}
