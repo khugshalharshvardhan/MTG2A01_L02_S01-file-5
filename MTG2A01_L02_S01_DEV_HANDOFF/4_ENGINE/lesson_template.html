@@ -3498,6 +3498,9 @@ body.is-end .sg-sky{
    if an auto-advance ever fails to fire, and a hidden-but-present button is what makes that
    recovery possible. */
 body.auto-next #navBtn{ visibility:hidden; pointer-events:none; }
+/* [R10-P] आगे appears only when it is to be tapped: hidden until the page first unlocks it. Once it has
+   appeared it stays on screen; a speaker replay greys it (disabled) until the VO ends, then it is live again. */
+#navBtn:not(.active):not(.nav-seen){ visibility:hidden; pointer-events:none; }
 
 
 /* ---------- [r27] THE SHADOW A CARD LEAVES IN THE TRAY ----------
@@ -5288,6 +5291,7 @@ function setNavActive(on){
   const btn = $("navBtn");
   btn.disabled = !on;
   btn.classList.toggle("active", on);
+  if(on) btn.classList.add("nav-seen");   // [R10-P] once shown, a later disable greys it rather than hiding it
   /* [r138] Yasir: "when the next button is pulsating, no other element should pulsate" - while the
      VISIBLE आगे pulses, every other animation on the page is stopped (see .nav-live in the styles).
      Not on the pages that move on by themselves: there the button is hidden and the train is leaving. */
@@ -18458,6 +18462,7 @@ function mountSlide(idx){
   $("hintBtn").classList.remove("show");
   $("hintBtn").style.display = "";
   $("navBtn").style.display = "";        // restored by default; tap-to-answer slides hide it themselves
+  $("navBtn").classList.remove("nav-seen");   // [R10-P] each page starts with आगे hidden until it unlocks
   // [16i] DEFAULT nav wiring — a module that enables आगे without overriding onclick still advances.
   // (DEMO_COUNT shipped an enabled-but-dead button; auto-INTRO inherited an unfulfillable tap guard.)
   $("navBtn").onclick = ()=> completeSlide(true);
@@ -18488,7 +18493,28 @@ function mountSlide(idx){
     if(isPlaying || state.revealing || state.demoRunning || (state.ownsAudio && !state.replayAudio)) return;
     state.audioReplays++;
     SwiftPAL.emit("audio_replay", { slide_id: slide.id, phase: slide.phase, count: state.audioReplays });
-    if(state.replayAudio){ state.replayAudio(); navUnlock(); } else autoPlayChain(slide, navUnlock);
+    /* [R10-P] a replay while आगे is live: आगे greys out (disabled, still visible) for the whole replay and
+       comes back live when the VO has ended. "Ended" = no clip sounding and no sequence gap (spk-busy /
+       revealing / demo) for 400 ms; if nothing starts within 900 ms (the module had nothing to replay),
+       it comes back at once. */
+    const myIdx = state.idx, nb = $("navBtn");
+    const hold = nb.classList.contains("active") && !autoAdvances(state.idx);
+    if(hold) setNavActive(false);
+    let released = false;
+    const afterReplay = ()=>{
+      if(released || state.idx !== myIdx) return; released = true;
+      navUnlock(); if(hold) setNavActive(true);
+    };
+    const busy = ()=> isPlaying || state.revealing || state.demoRunning || document.body.classList.contains("spk-busy");
+    const t0 = Date.now(); let started = false, quietSince = 0;
+    const watch = setInterval(()=>{
+      if(released || state.idx !== myIdx){ clearInterval(watch); return; }
+      if(busy()){ started = true; quietSince = 0; return; }
+      if(!started){ if(Date.now() - t0 > 900){ clearInterval(watch); afterReplay(); } return; }
+      if(!quietSince){ quietSince = Date.now(); return; }
+      if(Date.now() - quietSince >= 400){ clearInterval(watch); afterReplay(); }
+    }, 100);
+    if(state.replayAudio) state.replayAudio(); else autoPlayChain(slide, afterReplay);
   };
   $("audioChip").onclick = replaySlideAudio;
 

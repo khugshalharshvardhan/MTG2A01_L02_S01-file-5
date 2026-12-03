@@ -3498,6 +3498,9 @@ body.is-end .sg-sky{
    if an auto-advance ever fails to fire, and a hidden-but-present button is what makes that
    recovery possible. */
 body.auto-next #navBtn{ visibility:hidden; pointer-events:none; }
+/* [R10-P] आगे appears only when it is to be tapped: hidden until the page first unlocks it. Once it has
+   appeared it stays on screen; a speaker replay greys it (disabled) until the VO ends, then it is live again. */
+#navBtn:not(.active):not(.nav-seen){ visibility:hidden; pointer-events:none; }
 
 
 /* ---------- [r27] THE SHADOW A CARD LEAVES IN THE TRAY ----------
@@ -5581,8 +5584,7 @@ body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cov
         "jump": [
          8,
          10
-        ],
-        "wave_end": true
+        ]
        }
       ]
      },
@@ -7757,6 +7759,7 @@ function setNavActive(on){
   const btn = $("navBtn");
   btn.disabled = !on;
   btn.classList.toggle("active", on);
+  if(on) btn.classList.add("nav-seen");   // [R10-P] once shown, a later disable greys it rather than hiding it
   /* [r138] Yasir: "when the next button is pulsating, no other element should pulsate" - while the
      VISIBLE आगे pulses, every other animation on the page is stopped (see .nav-live in the styles).
      Not on the pages that move on by themselves: there the button is hidden and the train is leaving. */
@@ -20927,6 +20930,7 @@ function mountSlide(idx){
   $("hintBtn").classList.remove("show");
   $("hintBtn").style.display = "";
   $("navBtn").style.display = "";        // restored by default; tap-to-answer slides hide it themselves
+  $("navBtn").classList.remove("nav-seen");   // [R10-P] each page starts with आगे hidden until it unlocks
   // [16i] DEFAULT nav wiring — a module that enables आगे without overriding onclick still advances.
   // (DEMO_COUNT shipped an enabled-but-dead button; auto-INTRO inherited an unfulfillable tap guard.)
   $("navBtn").onclick = ()=> completeSlide(true);
@@ -20957,7 +20961,28 @@ function mountSlide(idx){
     if(isPlaying || state.revealing || state.demoRunning || (state.ownsAudio && !state.replayAudio)) return;
     state.audioReplays++;
     SwiftPAL.emit("audio_replay", { slide_id: slide.id, phase: slide.phase, count: state.audioReplays });
-    if(state.replayAudio){ state.replayAudio(); navUnlock(); } else autoPlayChain(slide, navUnlock);
+    /* [R10-P] a replay while आगे is live: आगे greys out (disabled, still visible) for the whole replay and
+       comes back live when the VO has ended. "Ended" = no clip sounding and no sequence gap (spk-busy /
+       revealing / demo) for 400 ms; if nothing starts within 900 ms (the module had nothing to replay),
+       it comes back at once. */
+    const myIdx = state.idx, nb = $("navBtn");
+    const hold = nb.classList.contains("active") && !autoAdvances(state.idx);
+    if(hold) setNavActive(false);
+    let released = false;
+    const afterReplay = ()=>{
+      if(released || state.idx !== myIdx) return; released = true;
+      navUnlock(); if(hold) setNavActive(true);
+    };
+    const busy = ()=> isPlaying || state.revealing || state.demoRunning || document.body.classList.contains("spk-busy");
+    const t0 = Date.now(); let started = false, quietSince = 0;
+    const watch = setInterval(()=>{
+      if(released || state.idx !== myIdx){ clearInterval(watch); return; }
+      if(busy()){ started = true; quietSince = 0; return; }
+      if(!started){ if(Date.now() - t0 > 900){ clearInterval(watch); afterReplay(); } return; }
+      if(!quietSince){ quietSince = Date.now(); return; }
+      if(Date.now() - quietSince >= 400){ clearInterval(watch); afterReplay(); }
+    }, 100);
+    if(state.replayAudio) state.replayAudio(); else autoPlayChain(slide, afterReplay);
   };
   $("audioChip").onclick = replaySlideAudio;
 
@@ -22087,6 +22112,29 @@ const MTG_FOOD = {
     pickup:[[62,41],[24,49]], grip:[[64,51],[38,60]],
     bites:[[13,65,18,4,54],[28,81,19,24,81],[43,84,20,40,66],[56,76,20,44,64]]},
 };
+/* [R10-S] where the food rests on pages 8–9, measured on the user's reference screens
+   (1_SPEC/art_user_src/page8_reference.png, page9_reference.png), in reference px:
+   box = the last box's left/right edge, bbox = the food's drawn left/right edge, below = its bottom below the
+   strip's top edge, angle = its tilt (the carrot lies on its side, leaves up-right), art = the drawn bbox of the
+   artwork once turned by that angle about its top-left corner (art px). Scaled by the last box's width. */
+const MTG_FOOD_REST = {
+  /* [R10-T] user: smaller, and at the last box's RIGHT edge so the landed animal never covers it —
+     the carrot 177 → 128 px wide (ref), the acorn 134 → 100, both ending just past the box's right edge */
+  carrot: {box:[1266,1435], bbox:[1319,1447], below:7, angle:29, art:[-407.4,192.3,476.4,765.7]},
+  acorn:  {box:[1217,1393], bbox:[1299,1399], below:11, angle:0, art:[1,1,79,108]},
+};
+// minLeft: the food's drawn left edge never comes left of this (the landed animal's right side)
+function mtgRestFood(el, kind, box, strip, minLeft = -Infinity){
+  const f = MTG_FOOD[kind], R = MTG_FOOD_REST[kind]; if(!R) return;
+  const s = box.offsetWidth / (R.box[1] - R.box[0]);
+  const q = (R.bbox[1] - R.bbox[0]) * s / (R.art[2] - R.art[0]);          // stage px per art px
+  const left = Math.max(box.offsetLeft + (R.bbox[0] - R.box[0]) * s, minLeft);
+  const x = left - R.art[0] * q;
+  const y = strip.offsetTop + R.below * s - R.art[3] * q;
+  const scale = q / (f.dw / f.w);
+  el.style.left = x + "px"; el.style.top = y + "px"; el.style.transform = `rotate(${R.angle}deg) scale(${scale})`;
+  el.dataset.restAngle = R.angle; el.dataset.restScale = scale;            // mtgEatFood picks it up from this pose
+}
 // Food and paw anchors as fractions of the original artwork.
 const MTG_MOUTH = {
   lesson_rabbit_nocarrot: {x:.652, y:.495},
@@ -22387,7 +22435,7 @@ async function mtgEatFood(animal, food, key, tok){
   };
   const grips = (pose, sockets = f.grip) => sockets.map(pixel => foodPoint(pose, pixel));
   const lerp = (a,b,t) => a + (b - a) * t;
-  const ground = {x:parseFloat(food.style.left), y:parseFloat(food.style.top), angle:0, scale:1};
+  const ground = {x:parseFloat(food.style.left), y:parseFloat(food.style.top), angle:+(food.dataset.restAngle || 0), scale:+(food.dataset.restScale || 1)};
   const grip = f.grip[1];
   const hold = at(grip, paw, f.angle, .93);
   const reachLean = art?.lean || 0;
@@ -22551,25 +22599,29 @@ async function mtgWormBite(el, leaf, tok){
   el.style.transform = "translate(-50%,0)"; el.classList.add("idle");
   mtgAlive(tok); await mtgWait(500, tok);
 }
-/* page 7: a branch reaching in from the right edge with a big leaf at its tip, just past the number strip
-   (user's reference, 2026-12-02); the grasshopper ends its page by flying onto that leaf */
+/* page 7: a branch reaching in from the right edge with a big leaf at its tip, just past the number strip.
+   [R10-Q] The art is cut from the user's own page-7 screen (make_g4_branch_ref.py → prop_branch_g4_ref + _leaf,
+   one 499×185 canvas, the big leaf on its own layer so it can sway) and placed exactly as in that screen,
+   measured against the number strip: strip 808 px wide (x 467–1274, top 470); the branch canvas starts 1 px
+   past the strip's right edge and 103 px above its top, and runs to the frame's right edge.
+   The grasshopper ends its page by flying onto that leaf. */
 function mtgBranch(stage, strip){
-  // page 8's top-left branch, mirrored (make_g4_branch.py): its thick end against the frame's right edge, as page 8's
-  // meets the left edge; its tip leaf drawn big, reaching toward the numbers. Sizes are the art's own pixels.
-  const BW = 542, LW = 312, LH = 161, TIP = {x:196, y:208}, STEM = {x:306, y:96};   // STEM: the big leaf's stalk (measured)
+  const CW = 499, CH = 185, STALK = {x:191, y:91}, LAND = {x:96, y:70};   // canvas px: the leaf's stalk, a spot on its upper surface
+  const r = strip.offsetWidth / 808;                                       // reference px → stage px
   const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
   const frame = stage.closest(".slide-stage") || stage.parentNode;
   const frameR = (frame.getBoundingClientRect().right - stage.getBoundingClientRect().left) / sc;
-  const left0 = STEM.x - TIP.x;                                    // the leaf reaches this far left of the branch art
-  const k = Math.min(.6, (frameR - strip.offsetLeft - strip.offsetWidth - 10) / (BW + left0));
+  const x0 = strip.offsetLeft + strip.offsetWidth + r;
+  // as big as in the reference, reaching the frame's right edge (a little larger or smaller if the frame is wider / narrower)
+  const k = Math.max(r * .8, Math.min(r * 1.3, (frameR - x0) / CW));
+  const y0 = strip.offsetTop - 103 * r;
   const br = mtgEl("div", "sf-branch"); br.setAttribute("aria-hidden", "true");
-  const x0 = frameR - (BW + left0) * k, leafTop = (TIP.y - STEM.y) * k;
-  br.style.cssText = `left:${x0}px;top:${strip.offsetTop + 8 - (TIP.y - STEM.y + LH * .5) * k}px;width:${(BW + left0) * k}px;height:${354 * k}px`;
-  br.innerHTML = `<img class="br-wood" src="${mtgImg("prop_branch_g4")}" alt="" style="left:${left0 * k}px;top:0;width:${BW * k}px">`
-    + `<img class="br-leaf" src="${mtgImg("prop_branch_g4_leaf")}" alt="" style="left:0;top:${leafTop}px;width:${LW * k}px;height:${LH * k}px;transform-origin:${STEM.x * k}px ${STEM.y * k}px">`;
-  br.dataset.landX = x0 + LW * k * .48; br.dataset.landY = br.offsetTop;   // filled in below, once placed
+  br.style.cssText = `left:${x0}px;top:${y0}px;width:${CW * k}px;height:${CH * k}px`;
+  br.innerHTML = `<img class="br-wood" src="${mtgImg("prop_branch_g4_ref")}" alt="" style="left:0;top:0;width:${CW * k}px;height:${CH * k}px">`
+    + `<img class="br-leaf" src="${mtgImg("prop_branch_g4_ref_leaf")}" alt="" style="left:0;top:0;width:${CW * k}px;height:${CH * k}px;transform-origin:${STALK.x * k}px ${STALK.y * k}px">`;
   stage.appendChild(br);
-  br.dataset.landY = br.offsetTop + leafTop + LH * k * .32;                  // the leaf's upper surface
+  br.dataset.landX = x0 + LAND.x * k;
+  br.dataset.landY = y0 + LAND.y * k;                                       // the leaf's upper surface
   return br;
 }
 async function mtgFlyToBranch(el, br, tok){
@@ -22769,12 +22821,14 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
   // the spoken count: each number pops out and back as its word starts
   const pop = n => { mtgPulse(nums[n], "pop", 720); mtgPulse(stones[n], "glow", 650); if(recap) recapOn(n); };
   const clearLit = () => Object.values(stones).forEach(s => s.classList.remove("lit"));
-  // together at last: both frogs jump for joy three times, side by side on the one leaf
+  // together at last — the SAME meeting on every screen (T1, T2, T3): both frogs light up, jump for joy
+  // three times side by side on the one leaf, then the friend waves. Built in here, not per-slide data,
+  // so no screen can miss it.
   let met = false;
   async function joy(){
     met = true;
-    if(reduceMotion()) return;
-    for(let k = 0; k < 3; k++){
+    mtgPulse(frog, "focus", 2600); mtgPulse(friend, "focus", 2600);
+    if(!reduceMotion()) for(let k = 0; k < 3; k++){
       frog.classList.add("joy"); friend.classList.add("joy");
       mtgSound("sfx_frog_hop", .6); if(k === 0) mtgSound("sfx_frog_croak", .45);
       await mtgWait(260, tok);
@@ -22782,6 +22836,8 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
       await mtgWait(260, tok);
       frog.classList.remove("joy"); friend.classList.remove("joy"); void frog.offsetWidth;
     }
+    mtgPulse(friend, "wave", 1400); mtgSound("sfx_frog_croak", .4);
+    await mtgWait(700, tok);
   }
   function makeRoom(){
     // the last leaf opens out wide (not tall, so its number stays clear below) to hold both frogs side by side
@@ -22819,9 +22875,10 @@ SlideModules.BRIDGE_TEACH = { mount(host, slide){
     if(c.dot != null){ dot.style.left = X(c.dot) + "px"; dot.classList.add("show"); stones[c.dot].classList.add("lit"); }
     if(c.mark != null) pop(c.mark);
     if(c.happy && !met){ mtgPulse(frog, "bounce", 900); mtgPulse(friend, "bounce", 900); }
-    const voDone = mtgSay(c.vo, tok);
-    if(c.jump){ await mtgWait(250, tok); if(c.span) await spanLight(c.jump[0], c.span[1]); await jump(c.jump[0], c.jump[1]); }
-    await voDone;
+    // a jump clip: टप्पू lands first (and, on the last leaf, the meeting plays out), THEN the VO
+    // («…पर पहुँच गया!») — never narrating the arrival while he is still in the air
+    if(c.jump){ await mtgWait(250, tok); if(c.span) await spanLight(c.jump[0], c.span[1]); await jump(c.jump[0], c.jump[1]); await mtgWait(150, tok); }
+    await mtgSay(c.vo, tok);
     if(touring){ await touring; touring = null; }
     if(c.wave_end) mtgPulse(friend, "wave", 1400);
     if(c.glow_end != null) glow(c.glow_end);
@@ -23122,36 +23179,13 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   const mtgOst = ()=>{};   // the top line stays «अगली सही संख्या पर टैप कीजिए।» throughout (SME): nothing on this page rewrites it
   state.ownsAudio = true;
   host.classList.add("mtg-sequence-center");
-  if(slide.id==="G7"){
-    host.classList.add("sf-earthworm-garden");
-    const decor=mtgEl("img","sf-earthworm-garden-edges");
-    decor.src="assets/Images/prop_earthworm_garden_edges_v1.webp";
-    decor.alt="";decor.setAttribute("aria-hidden","true");decor.draggable=false;
-    host.appendChild(decor);
-  }
-  if(slide.id==="G6"){
-    host.classList.add("sf-squirrel-woodland");
-    const decor=mtgEl("img","sf-squirrel-woodland-edges");
-    decor.src="assets/Images/prop_squirrel_woodland_edges_v1.webp";
-    decor.alt="";decor.setAttribute("aria-hidden","true");decor.draggable=false;
-    host.appendChild(decor);
-  }
-  if(slide.id==="G5"){
-    host.classList.add("sf-rabbit-garden");
-    const decor=mtgEl("img","sf-rabbit-garden-edges");
-    decor.src="assets/Images/prop_rabbit_garden_edges_v1.webp";
-    decor.alt="";decor.setAttribute("aria-hidden","true");decor.draggable=false;
-    host.appendChild(decor);
-  }
-  if(slide.id==="G4"){
-    const edges=mtgEl("img","sf-meadow-edges");edges.src="assets/Images/prop_meadow_edges.svg";
-    edges.alt="";edges.setAttribute("aria-hidden","true");edges.draggable=false;host.appendChild(edges);
-  }
+  // [R10-S] pages 8–10 (G5–G7): plain pages, as in the user's reference screens — the garden / woodland edge art is gone
+  // [R10-Q] page 7 (G4): a plain page, as in the user's reference: no meadow edges, only the branch (mtgBranch)
   const stage = mtgEl("div", "sf-stage");
   const strip = mtgEl("div", "sf-strip");
   const boxes = d.seq.map((n, i)=>{
     const b = mtgEl("div", "sf-box" + (n == null ? " blank" : ""), n == null ? "?" : String(n));
-    if(d.intro) b.classList.add("hidden");
+    // [R10-R] every number (and the «?») is on the strip from the start, as on pages 8–10; the intro only glows each one as it is counted
     strip.appendChild(b); return b;
   });
   const squirrel = slide.id === "G6" && /nut_hold/.test(d.animal);
@@ -23178,8 +23212,26 @@ SlideModules.SEQ_FILL = { mount(host, slide){
       const last = boxes[lastBox];
       const x = last.offsetLeft + last.offsetWidth * f.restAt;
       food = mtgFood(stage, FOOD, x, strip.offsetTop - 4);
+      // [R10-T] the food starts where the landed animal's right side will be, so they never overlap
+      const size = MTG_EATING_FACE[d.animal]?.size;
+      const aw = size ? animal.offsetHeight * size[0] / size[1] : animal.offsetWidth;
+      mtgRestFood(food, FOOD, last, strip, landingX(lastBox) + aw * .45);
     }
+    if(worm){
+      wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box");
+      /* [R10-T] page 10's leaf IS the user's reference leaf (make_g10_leaf_ref.py → prop_leaf_g10_ref, light green
+         with a brown stalk), placed as on that screen: on box 100 (x 1191–1322), the picture spanning x 1193–1349,
+         its bottom 17 px below the strip's top. The element is centred on its left (translate -50%). */
+      wormLeaf.querySelector(".sf-bigleaf-art").innerHTML = `<img src="${mtgImg("prop_leaf_g10_ref")}" alt="" style="width:100%;height:100%;display:block">`;
+      const lb = boxes[lastBox], s = lb.offsetWidth / 131, W = 156 * s, H = 100 * s;
+      wormLeaf.style.width = W + "px"; wormLeaf.style.height = H + "px";
+      wormLeaf.style.left = (lb.offsetLeft + (1271 - 1191) * s) + "px";
+      wormLeaf.style.top = (strip.offsetTop + 17 * s - H) + "px";
+    }
+<<<<<<< HEAD
     if(worm){ const bw = boxes[lastBox].offsetWidth; wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box"); wormLeaf.style.left = (boxX(lastBox) + bw * .2) + "px"; wormLeaf.style.top = (strip.offsetTop + 2 - wormLeaf.offsetHeight) + "px"; }
+=======
+>>>>>>> ac02317 (all last changes)
   }
   function landingX(i){
     const center = boxX(i);
