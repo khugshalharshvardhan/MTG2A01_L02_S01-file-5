@@ -697,9 +697,9 @@ body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cov
 .sf-branch{width:570px;height:190px;}
 .sf-branch .br-leaf{transform-origin:192px 124px;}
 /* pages 8–10: the food on the last number box, and its eating */
-.sf-food{position:absolute;z-index:4;transform:translate(-50%,0);pointer-events:none;filter:drop-shadow(0 4px 3px rgba(60,40,20,.2));}
+.sf-food{position:absolute;z-index:4;transform-origin:0 0;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(60,40,20,.18));}
 .sf-food svg{width:100%;height:100%;display:block;overflow:visible;}
-.sf-food.held{z-index:5;transform-origin:0 0;filter:drop-shadow(0 2px 1px rgba(60,40,20,.16));}
+.sf-food.held{z-index:5;}
 .sf-paws-active{opacity:0;}
 .sf-paw-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
 .sf-paw-body{z-index:3;filter:drop-shadow(0 4px 4px rgba(0,0,0,.15));}
@@ -716,4 +716,3 @@ body.mtg-game{background:#3a3a86 url(assets/Images/sc_space_menu.svg) center/cov
 /* pages 7–10: the animals bigger (user, 2026-12-02): 114 → 146 px tall, still standing on the number strip */
 .sf-animal{top:47px;height:146px;max-width:240px;}
 .sf-animal.sf-worm{max-width:260px;}
-.sf-food{filter:drop-shadow(0 4px 3px rgba(60,40,20,.18));}

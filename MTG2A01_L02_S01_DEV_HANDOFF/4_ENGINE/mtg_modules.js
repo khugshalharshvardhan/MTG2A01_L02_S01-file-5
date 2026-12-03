@@ -322,10 +322,10 @@ function mtgRabbitEat(stage, animal){
 // Attachment points and scalloped cutouts use the coordinates of the food illustration.
 // The last two numbers of a bite locate the edge that actually meets the lips.
 const MTG_FOOD = {
-  carrot: {img:"prop_food_carrot", w:627, h:858, dw:40, angle:9, biteAngle:-12, crumb:"#ff8a1f",
+  carrot: {img:"prop_food_carrot", w:627, h:858, dw:40, restAt:.70, angle:9, biteAngle:-12, crumb:"#ff8a1f",
     pickup:[[344,410],[170,435]], grip:[[235,655],[126,690]],
     bites:[[454,168,291,234,282],[235,359,120,141,364],[226,490,140,100,485],[195,600,145,70,600]]},
-  acorn: {img:"prop_food_acorn", w:81, h:110, dw:34, angle:11, biteAngle:65, crumb:"#d99a4e",
+  acorn: {img:"prop_food_acorn", w:81, h:110, dw:34, restAt:.96, angle:11, biteAngle:65, crumb:"#d99a4e",
     pickup:[[62,41],[24,49]], grip:[[64,51],[38,60]],
     bites:[[13,65,18,4,54],[28,81,19,24,81],[43,84,20,40,66],[56,76,20,44,64]]},
 };
@@ -420,7 +420,7 @@ function mtgEatingFace(animal, key, tok){
 function mtgFood(stage, kind, x, baseY){
   const f = MTG_FOOD[kind], id = "fd" + _mtgTok, dh = f.dw * f.h / f.w;
   const el = mtgEl("div", "sf-food sf-food-" + kind); el.setAttribute("aria-hidden", "true"); el.dataset.kind = kind;
-  el.style.cssText = `left:${x}px;top:${baseY - dh}px;width:${f.dw}px;height:${dh}px`;
+  el.style.cssText = `left:${x - f.dw / 2}px;top:${baseY - dh}px;width:${f.dw}px;height:${dh}px`;
   el.innerHTML = `<svg viewBox="0 0 ${f.w} ${f.h}"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="${f.w + 40}" height="${f.h + 40}">
       <rect x="-20" y="-20" width="${f.w + 40}" height="${f.h + 40}" fill="white"/>${f.bites.map(([bx, by, r]) => `<circle class="fd-bite" cx="${bx}" cy="${by}" r="${r}" fill="black" opacity="0"/>`).join("")}</mask></defs>
     <g mask="url(#${id})"><image href="${mtgImg(f.img)}" width="${f.w}" height="${f.h}"/></g></svg>`;
@@ -623,13 +623,15 @@ async function mtgEatFood(animal, food, key, tok){
     const offset = dist({angle,scale}, pixel);
     return {x:point.x - offset.x, y:point.y - offset.y, angle, scale};
   };
-  const grips = (pose, sockets = f.grip) => sockets.map(pixel => {
+  const foodPoint = (pose, pixel) => {
     const p = dist(pose, pixel);
     return {x:pose.x + p.x, y:pose.y + p.y};
-  });
+  };
+  const grips = (pose, sockets = f.grip) => sockets.map(pixel => foodPoint(pose, pixel));
   const lerp = (a,b,t) => a + (b - a) * t;
-  const ground = {x:parseFloat(food.style.left) - f.dw / 2, y:parseFloat(food.style.top), angle:0, scale:1};
-  const hold = at(f.grip[1], paw, f.angle, .93);
+  const ground = {x:parseFloat(food.style.left), y:parseFloat(food.style.top), angle:0, scale:1};
+  const grip = f.grip[1];
+  const hold = at(grip, paw, f.angle, .93);
   const reachLean = art?.lean || 0;
   let here = ground, lean = reachLean, headDip = 0;
   function draw(pose, bodyLean, sockets, dip = 0){
@@ -639,15 +641,20 @@ async function mtgEatFood(animal, food, key, tok){
     face?.offset(dipX * dip, dipY * dip);
   }
   async function move(to, duration, {pickingUp = false, dip = 0} = {}){
-    await mtgRewardMotion(reduced ? 0 : duration, tok, t => draw({
-      x:lerp(here.x, to.x, t), y:lerp(here.y, to.y, t) - (pickingUp ? Math.sin(t * Math.PI) * 4 : 0),
-      angle:lerp(here.angle, to.angle, t), scale:lerp(here.scale, to.scale, t),
-    }, lerp(lean, 0, t), pickingUp ? f.pickup.map(([x,y],i) => {
-      // One paw remains planted while the other adjusts along the food.
-      const progress = Math.max(0, Math.min(1, t * 2 - i));
-      const regrip = progress * progress * (3 - 2 * progress);
-      return [lerp(x, f.grip[i][0], regrip), lerp(y, f.grip[i][1], regrip)];
-    }) : f.grip, lerp(headDip, dip, t)));
+    // Move the grip itself along the path, so turning or shrinking the food can't swing it away.
+    const fromGrip = foodPoint(here, grip), toGrip = foodPoint(to, grip);
+    await mtgRewardMotion(reduced ? 0 : duration, tok, t => {
+      const point = {x:lerp(fromGrip.x, toGrip.x, t), y:lerp(fromGrip.y, toGrip.y, t)};
+      if(pickingUp) point.y -= Math.sin(t * Math.PI) * 4;
+      const pose = at(grip, point, lerp(here.angle, to.angle, t), lerp(here.scale, to.scale, t));
+      const sockets = pickingUp ? f.pickup.map(([x,y],i) => {
+        // One paw remains planted while the other adjusts along the food.
+        const progress = Math.max(0, Math.min(1, t * 2 - i));
+        const regrip = progress * progress * (3 - 2 * progress);
+        return [lerp(x, f.grip[i][0], regrip), lerp(y, f.grip[i][1], regrip)];
+      }) : f.grip;
+      draw(pose, lerp(lean, 0, t), sockets, lerp(headDip, dip, t));
+    });
     here = to; lean = 0; headDip = dip;
   }
 
@@ -682,7 +689,7 @@ async function mtgEatFood(animal, food, key, tok){
       const end = {x:bitePoint.x + 2, y:bitePoint.y + 4};
       food.style.transition = reduced ? "none" : "opacity .20s";
       food.style.opacity = "0";
-      await move(at(f.grip[1], end, here.angle, .22), 235, {dip:1});
+      await move(at(grip, end, here.angle, .22), 235, {dip:1});
       if(arms){
         const released = grips(here);
         await mtgRewardMotion(reduced ? 0 : 290, tok, t => {
@@ -692,7 +699,7 @@ async function mtgEatFood(animal, food, key, tok){
           face?.offset(dipX * (1 - t), dipY * (1 - t));
         });
       }
-    } else await move(at(f.grip[1], paw, f.angle, i === 0 ? .93 : .80), 325);
+    } else await move(at(grip, paw, f.angle, i === 0 ? .93 : .80), 325);
     await mtgWait(Math.max(0, chew - (performance.now() - chewStart)), tok);
   }
   arms?.remove();
@@ -1405,22 +1412,25 @@ SlideModules.SEQ_FILL = { mount(host, slide){
   const FOOD = /rabbit/.test(d.animal) ? "carrot" : /squirrel/.test(d.animal) ? "acorn" : null, lastBox = d.seq.length - 1;
   let food = null, wormLeaf = null;
   function placeFood(){
-    const bw = boxes[lastBox].offsetWidth;
-    // The squirrel's tail hangs left of the block. Place the reward beside the forepaws.
-    const fit = ({lesson_squirrel_cute: {body: .62, right: .93}})[d.animal] || {body: .5, right: .97};
-    landX = boxX(lastBox) - bw * .22 - (fit.body - .5) * animal.offsetWidth;
     if(FOOD){
       const f = MTG_FOOD[FOOD];
-      const x = landX + (fit.right - .5) * animal.offsetWidth + f.dw * .18;
+      const last = boxes[lastBox];
+      const x = last.offsetLeft + last.offsetWidth * f.restAt;
       food = mtgFood(stage, FOOD, x, strip.offsetTop - 4);
-      landX += MTG_REWARD_ARMS[d.animal]?.step || 0;
     }
     if(worm){ wormLeaf = mtgBigLeaf(stage, strip); wormLeaf.classList.add("show", "on-box"); wormLeaf.style.left = (boxX(lastBox) + bw * .2) + "px"; wormLeaf.style.top = (strip.offsetTop + 2 - wormLeaf.offsetHeight) + "px"; }
   }
-  let landX = 0;
-  const foodShift = i => (food && i === lastBox) ? boxX(lastBox) - landX : 0;   // land at landX (placeFood)
+  function landingX(i){
+    const center = boxX(i);
+    if(!food || i !== lastBox) return center;
+    // Only the landing depends on the sprite. The reward is fixed to the number box.
+    const size = MTG_EATING_FACE[d.animal]?.size;
+    const width = size ? animal.offsetHeight * size[0] / size[1] : animal.offsetWidth;
+    const bodyOffset = d.animal === "lesson_squirrel_cute" ? .12 * width : 0;
+    return center - boxes[i].offsetWidth * .22 - bodyOffset + (MTG_REWARD_ARMS[d.animal]?.step || 0);
+  }
   const bunny = /rabbit/.test(d.animal), carrot = /carrot_hold/.test(d.animal) ? mtgRabbitEat(stage, animal) : null;   // eats its carrot at the end
-  async function hopTo(i){ const x1 = boxX(animalAt), x2 = boxX(i) - foodShift(i); if(slide.id==="G4") await mtgGrasshopperFlight(animal,x1,x2); else if(worm) await mtgCrawl(animal,x1,x2); else if(bunny || squirrel || /squirrel/.test(d.animal)) await mtgBunnyHop(animal,x1,x2); else await mtgHop(animal, x1, x2, 44, 650); animalAt = i; if(squirrel) await mtgSquirrelShake(animal,tok); }
+  async function hopTo(i){ const x1 = boxX(animalAt), x2 = landingX(i); if(slide.id==="G4") await mtgGrasshopperFlight(animal,x1,x2); else if(worm) await mtgCrawl(animal,x1,x2); else if(bunny || squirrel || /squirrel/.test(d.animal)) await mtgBunnyHop(animal,x1,x2); else await mtgHop(animal, x1, x2, 44, 650); animalAt = i; if(squirrel) await mtgSquirrelShake(animal,tok); }
   const playQ = async()=>{ for(const c of d.q){ mtgAlive(tok); if(c.reveal_blank) boxes.forEach(b => b.classList.remove("hidden")); await mtgSay(c.vo, tok); } };
   state.replayAudio = ()=>{ if(busy || bi >= blanks.length) return; busy = true; opts.enable(false); mtgRun(async()=>{ await playQ(); busy = false; opts.enable(true); }); };
 
