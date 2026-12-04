@@ -408,3 +408,4 @@ Walk: 93 pass · 0 FAIL.
 - **Open:**
   - **Same id, two different lines:** the manifest gives some ids a different line in each place they play: `vo_met` (pages 2 / 3), `vo_q2_b` and `vo_q3_b` (question / 1st wrong try), and `vo_after_tap` (page 8, blank 1). One recording per id plays everywhere, and those card lines are unchanged.
   - **11 unnamed files:** `audio_3 … audio_143` are not used. Their names don't say which line they are.
+- **R11-3:** cover greeting `vo_landing`: «…की कूद लगते हैं» → «…की कूद **लगाते** हैं» in the card, page and build script, and in the manifest. The recording still says «लगते» until it is generated again with this line.
