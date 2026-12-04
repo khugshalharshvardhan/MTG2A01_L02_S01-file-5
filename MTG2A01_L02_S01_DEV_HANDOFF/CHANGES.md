@@ -398,3 +398,13 @@ Walk: 93 pass · 0 FAIL.
   - **All pages:** behaviour shared across pages.
 
   Lengths are read straight from the audio files (no ffprobe needed). Re-run after any change.
+
+## ROUND 11: the user's re-recorded VO (2026-12-04)
+- **R11-1 (new VO applied):** the user generated every VO again from the updated slide-wise manifest (`3_BUILD/assets/Audio/voiceovers/*.wav`, 24 kHz mono WAV).
+  - **Audio:** all 145 clips now play the new takes. Each is served under its usual name `assets/Audio/<id>.ogg` (WAV data, as the kit gate files already were), so every code path picks it up.
+  - **Sources:** the takes are also saved as the build's sources (`1_SPEC/vo_src_wav/<id>.wav`; the four kit lines `vo_pt_*` and `vo_well_done` in `1_SPEC/kit_audio/`).
+  - **Cache:** `__AUDIO_V` is bumped to `e06ce69f9071`, so browsers and Vercel fetch the new files.
+- **R11-2 (lines):** 23 Hindi lines are updated in `card.json`, in the page's inline card and in the build script, to the text the user wrote in the manifest. Among them: `vo_landing`, `vo_t1_2a`, `vo_t1_2b`, `vo_t1_5`, `vo_q1_wa1`, the G1–G3 and G4–G7 «शाबाश/सही» lines, `vo_q5_q`, `vo_q6_q`, `vo_q7_q`, `vo_q7_wa3a/b` (caterpillar, not grasshopper), `vo_g_r_2_1` and `vo_g_all_done`.
+- **Open:**
+  - **Same id, two different lines:** the manifest gives some ids a different line in each place they play: `vo_met` (pages 2 / 3), `vo_q2_b` and `vo_q3_b` (question / 1st wrong try), and `vo_after_tap` (page 8, blank 1). One recording per id plays everywhere, and those card lines are unchanged.
+  - **11 unnamed files:** `audio_3 … audio_143` are not used. Their names don't say which line they are.
