@@ -410,3 +410,4 @@ Walk: 93 pass · 0 FAIL.
   - **11 unnamed files:** `audio_3 … audio_143` are not used. Their names don't say which line they are.
 - **R11-3:** cover greeting `vo_landing`: «…की कूद लगते हैं» → «…की कूद **लगाते** हैं» in the card, page and build script, and in the manifest. The new recording (user's `audio_1.wav`, 10.8 s) is installed as `vo_landing`, and `__AUDIO_V` is bumped.
 - **R11-4:** page 9 (G6), blank 1, 3rd wrong try (`vo_q6_wa3a`): the new recording «पाँच कदम की छलांग लगाकर गिलहरी सत्तर पर पहुंचेगी |» (4.5 s) replaces the take with the doubled «सत्तर पर». The line is fixed to match in the card, page, build script and manifest, and `__AUDIO_V` is bumped.
+- **R11-5:** pages 4–6 (G1–G3): the top line keeps the page's instruction («5 / 2 / 10 कदम आगे बढ़ने के लिए सही संख्या पर टैप कीजिए।») for the whole page. The right answer («सही! 40»), the hint and the wrong-try lines are now only heard in the VO, never written over it, as on pages 7–10 (R10-A).

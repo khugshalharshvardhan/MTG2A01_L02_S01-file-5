@@ -163,19 +163,19 @@ for n, sid in ((4, "G1"), (5, "G2"), (6, "G3")):
     add = page(n, f"{sid} · JUMP_PICK · frog on {d['at']}, {d['step']} steps → ?")
     add("Screen", "", "", "", f"number line {d['lo']}–{d['hi']}; earlier jumps {', '.join(map(str, d['prior']))} drawn as red arcs; "
         f"the frog stands on {d['at']}; three options below")
-    add("Text", "", d.get("ost", ""), "top line", "R9-3")
+    add("Text", "", d.get("ost", ""), "top line, the whole page", "R11-5: right answers, hints and wrong tries never rewrite it (heard in the VO only)")
     add("Image", d.get("frog", "lesson_frog"))
     add("Interaction", "", "", "options", f"options {', '.join(map(str, d['options']))}; answer {d['answer']}. Locked while the question plays.")
     for c in d["q"]:
         vo(add, c["vo"], "question, on open", f"number {c['glow']} glows" if c.get("glow") is not None else "")
     if d["wa1"].get("replay_q"):
         for c in d["q"]:
-            vo(add, c["vo"], "1st wrong try · the question plays again", "option wiggles; top line: " + d["wa1"].get("ost", ""))
+            vo(add, c["vo"], "1st wrong try · the question plays again", "option wiggles")
     else:
-        vo(add, d["wa1"]["vo"], "1st wrong try", "option wiggles; top line: " + d["wa1"].get("ost", ""))
-    vo(add, d["wa2"]["vo"], "2nd wrong try (hint)", "the steps walk forward one by one with rising pops (R9-4); top line: " + d["wa2"].get("ost", ""))
-    vo(add, d["wa3"]["vo"], "3rd wrong try", "the other options fade; the answer pulses with the hand cue; top line: " + d["wa3"].get("ost", ""))
-    vo(add, d["correct"], "correct answer", f"confetti; the frog hops {d['at']} → {d['answer']} while this plays; top line: {d.get('correct_ost', '')}")
+        vo(add, d["wa1"]["vo"], "1st wrong try", "option wiggles")
+    vo(add, d["wa2"]["vo"], "2nd wrong try (hint)", "the steps walk forward one by one with rising pops (R9-4)")
+    vo(add, d["wa3"]["vo"], "3rd wrong try", "the other options fade; the answer pulses with the hand cue")
+    vo(add, d["correct"], "correct answer", f"confetti; the frog hops {d['at']} → {d['answer']} while this plays")
     add("SFX", "sfx_ref_tap", "", "option tap"); add("SFX", "sfx_ref_correct", "", "right answer"); add("SFX", "sfx_ref_wrong", "", "wrong answer")
     add("SFX", "sfx_pop", "", "each hint step"); add("SFX", "sfx_frog_hop", "", "the frog's hop")
     add("Navigation", "", "", "after the right answer", NAV_Q)
@@ -336,7 +336,7 @@ for r in [["Lesson", f"{CODE} · {card['title']['hi']}"],
           ["VO files missing", ", ".join(missing) or "none"],
           ["Total length of distinct VO (s)", round(sum(secs(a) or 0 for a in set(vo_ids)), 1)],
           ["Entries by kind", ", ".join(f"{k} {v}" for k, v in counts.items())],
-          ["Up to date with", "CHANGES.md through R10-U (2026-12-03)"],
+          ["Up to date with", "CHANGES.md through R11-5 (2026-12-04)"],
           ["Note", "Spoken numbers are Hindi words; shown numbers are digits. Lengths are read from the audio files. "
                    "vo_pt_tutorial / vo_pt_guided / vo_pt_practice and sfx_whoosh are WAV data saved under an .ogg name (kit files)."]]:
     ws0.append(r)

@@ -23024,6 +23024,9 @@ function mtgGuideTo(opts, answer){
    ===================================================================================== */
 SlideModules.JUMP_PICK = { mount(host, slide){
   const d = slide.data, tok = mtgToken();
+  // [R11-5] pages 4–6: the top line keeps the page's own instruction throughout (user, 2026-12-04) — «सही! 40»,
+  // the hint and the wrong-try lines are heard in the VO only, never written over the question
+  const mtgOst = ()=>{};
   state.ownsAudio = true;
   host.classList.add("mtg-question-center");
   const board = mtgEl("div", "jp-board");
