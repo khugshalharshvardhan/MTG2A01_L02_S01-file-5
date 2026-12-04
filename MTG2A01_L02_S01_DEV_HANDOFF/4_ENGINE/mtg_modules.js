@@ -1516,7 +1516,8 @@ SlideModules.SEQ_FILL = { mount(host, slide){
           if(branch) await mtgFlyToBranch(animal, branch, tok);                          // the grasshopper lands on the branch's leaf
           else if(wormLeaf) await mtgWormBite(animal, wormLeaf, tok);            // the earthworm takes a big bite out of the leaf on 100
           else if(food) await mtgEatFood(animal, food, d.animal, tok);          // the rabbit / squirrel eats the food on the last number
-          boxes.forEach((bx, k)=> setTimeout(()=> mtgPulse(bx, "glow", 900), k * 140));
+          // [R11-7] no closing glow wave over the numbers: the page moves on ~0.5 s after this, so the wave was cut off
+          // mid-way and read as a stray flash on the boxes (user, 2026-12-04)
           if(carrot) await carrot.eat();      // all done: the rabbit eats its carrot before the page moves on
           setNavActive(true);
           killOv();

@@ -7483,7 +7483,7 @@ function _chainMs(srcs, gapMs){
    no reason to fetch it again and the reviewer keeps hearing the previous take. __AUDIO_V is
    stamped by the builder from the CONTENT of the audio folder, so it changes exactly when a clip
    changes and not otherwise - a fresh URL on every build would defeat caching for no reason. */
-var __AUDIO_V = "4dcfb2d10fc9";
+var __AUDIO_V = "9d2db4aab12a";
 /* [S05] THE LESSON'S PICTURES ARE VERSIONED TOO. They are replaced under the SAME names (obj_bandar.webp
    …), and a browser that had the old file kept drawing it. The builder stamps this from the content of
    assets/Images, so a changed picture gets a new address; unchanged, the cache still works. */
@@ -23290,7 +23290,8 @@ SlideModules.SEQ_FILL = { mount(host, slide){
           if(branch) await mtgFlyToBranch(animal, branch, tok);                          // the grasshopper lands on the branch's leaf
           else if(wormLeaf) await mtgWormBite(animal, wormLeaf, tok);            // the earthworm takes a big bite out of the leaf on 100
           else if(food) await mtgEatFood(animal, food, d.animal, tok);          // the rabbit / squirrel eats the food on the last number
-          boxes.forEach((bx, k)=> setTimeout(()=> mtgPulse(bx, "glow", 900), k * 140));
+          // [R11-7] no closing glow wave over the numbers: the page moves on ~0.5 s after this, so the wave was cut off
+          // mid-way and read as a stray flash on the boxes (user, 2026-12-04)
           if(carrot) await carrot.eat();      // all done: the rabbit eats its carrot before the page moves on
           setNavActive(true);
           killOv();
