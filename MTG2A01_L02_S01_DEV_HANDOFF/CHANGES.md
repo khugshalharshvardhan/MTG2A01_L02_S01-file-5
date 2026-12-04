@@ -408,4 +408,5 @@ Walk: 93 pass · 0 FAIL.
 - **Open:**
   - **Same id, two different lines:** the manifest gives some ids a different line in each place they play: `vo_met` (pages 2 / 3), `vo_q2_b` and `vo_q3_b` (question / 1st wrong try), and `vo_after_tap` (page 8, blank 1). One recording per id plays everywhere, and those card lines are unchanged.
   - **11 unnamed files:** `audio_3 … audio_143` are not used. Their names don't say which line they are.
-- **R11-3:** cover greeting `vo_landing`: «…की कूद लगते हैं» → «…की कूद **लगाते** हैं» in the card, page and build script, and in the manifest. The recording still says «लगते» until it is generated again with this line.
+- **R11-3:** cover greeting `vo_landing`: «…की कूद लगते हैं» → «…की कूद **लगाते** हैं» in the card, page and build script, and in the manifest. The new recording (user's `audio_1.wav`, 10.8 s) is installed as `vo_landing`, and `__AUDIO_V` is bumped.
+- **R11-4:** page 9 (G6), blank 1, 3rd wrong try (`vo_q6_wa3a`): the new recording «पाँच कदम की छलांग लगाकर गिलहरी सत्तर पर पहुंचेगी |» (4.5 s) replaces the take with the doubled «सत्तर पर». The line is fixed to match in the card, page, build script and manifest, and `__AUDIO_V` is bumped.
