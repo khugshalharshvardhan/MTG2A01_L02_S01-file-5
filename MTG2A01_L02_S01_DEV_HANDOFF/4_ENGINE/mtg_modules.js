@@ -31,7 +31,7 @@ const mtgFoley = new Set();
 function mtgStopFoley(){ mtgFoley.forEach(a=>{a.pause();a.removeAttribute("src");});mtgFoley.clear(); }
 function mtgSound(id,volume=.2,rate=1){
   if(document.hidden)return;
-  const a=new Audio((typeof _av==="function"?_av: String)("assets/Audio/"+id+".ogg"));
+  const a=new Audio((typeof _av==="function"?_av: String)("assets/Audio/"+id+".m4a"));   // [R11-14] audio is AAC .m4a
   a.volume=Math.min(1,volume);mtgFoley.add(a);
   if(rate!==1){a.preservesPitch=false;a.playbackRate=rate;}
   if(window.__lessonBgm&&window.__lessonBgm.track)window.__lessonBgm.track(a);   // the music dips under every sound effect
@@ -557,8 +557,8 @@ function mtgRewardArms(animal, key, tok){
   const head = back.querySelector(".sf-dipping-head");
   const rest = arms.map(({paw:[x,y]}) => ({x:left + x * scale, y:top + y * scale}));
   animal.style.transformOrigin = "50% 100%";
-  function draw(points, lean, foodAngle = 0, dip = 0){
-    const crouch = 1 - lean * .008, yScale = scale * crouch;
+  function draw(points, lean, foodAngle = 0, dip = 0, squat = 0){
+    const crouch = 1 - lean * .008 - squat, yScale = scale * crouch;   // [R11-13] squat: the deeper crouch of the pickup
     const bodyTop = top + h * (scale - yScale);
     // The untouched sprite supplies the position of the mouth during the pickup.
     animal.style.left = ax + lean + "px";
@@ -621,6 +621,21 @@ function mtgRewardMotion(ms, tok, draw){
 async function mtgEatFood(animal, food, key, tok){
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bites = [...food.querySelectorAll(".fd-bite")], m = MTG_MOUTH[key];
+  /* [R11-13] user: the rabbit's arm shot out of its body to grab the carrot. Since R10-T the food rests at the last
+     box's right edge, ~50 px from the paws, while a drawn foreleg is ~13 px long, so the reach stretched it ~4×.
+     Now the animal first hops over to the food, so its paws come down right above it, then crouches and lifts it:
+     the forelegs only bend a little, like a real pick-up. */
+  {
+    const rig = MTG_REWARD_ARMS[key], size = MTG_EATING_FACE[key]?.size, F = MTG_FOOD[food.dataset.kind];
+    if(rig && size && F){
+      const s = Math.min(animal.offsetWidth / size[0], animal.offsetHeight / size[1]), x0 = parseFloat(animal.style.left) || animal.offsetLeft;
+      const pawX = x0 + ((rig.far.paw[0] + rig.near.paw[0]) / 2 - size[0] / 2) * s;
+      const r = (+(food.dataset.restAngle || 0)) * Math.PI / 180, q = (+(food.dataset.restScale || 1)) * F.dw / F.w;
+      const gx = parseFloat(food.style.left) + F.pickup.reduce((a, [x, y]) => a + q * (x * Math.cos(r) - y * Math.sin(r)), 0) / F.pickup.length;
+      const dx = gx - pawX - (rig.lean || 0) - 2;
+      if(dx > 4){ await mtgBunnyHop(animal, x0, x0 + dx, 560); mtgAlive(tok); await mtgWait(reduced ? 0 : 120, tok); }
+    }
+  }
   const face = mtgEatingFace(animal, key, tok);
   const arms = mtgRewardArms(animal, key, tok);
   const f = MTG_FOOD[food.dataset.kind], k = f.dw / f.w;
@@ -656,11 +671,12 @@ async function mtgEatFood(animal, food, key, tok){
   const grip = f.grip[1];
   const hold = at(grip, paw, f.angle, .93);
   const reachLean = art?.lean || 0;
-  let here = ground, lean = reachLean, headDip = 0;
-  function draw(pose, bodyLean, sockets, dip = 0){
+  const SQUAT = reduced ? 0 : .13;                                          // [R11-13] how deep it crouches to lift the food
+  let here = ground, lean = reachLean, headDip = 0, squat = SQUAT;
+  function draw(pose, bodyLean, sockets, dip = 0, sq = 0){
     food.style.left = pose.x + "px"; food.style.top = pose.y + "px";
     food.style.transform = `rotate(${pose.angle}deg) scale(${pose.scale})`;
-    arms?.draw(grips(pose, sockets), bodyLean, pose.angle, dip);
+    arms?.draw(grips(pose, sockets), bodyLean, pose.angle, dip, sq);
     face?.offset(dipX * dip, dipY * dip);
   }
   async function move(to, duration, {pickingUp = false, dip = 0} = {}){
@@ -676,9 +692,9 @@ async function mtgEatFood(animal, food, key, tok){
         const regrip = progress * progress * (3 - 2 * progress);
         return [lerp(x, f.grip[i][0], regrip), lerp(y, f.grip[i][1], regrip)];
       }) : f.grip;
-      draw(pose, lerp(lean, 0, t), sockets, lerp(headDip, dip, t));
+      draw(pose, lerp(lean, 0, t), sockets, lerp(headDip, dip, t), lerp(squat, 0, t));
     });
-    here = to; lean = 0; headDip = dip;
+    here = to; lean = 0; headDip = dip; squat = 0;
   }
 
   // Keep the reward on the strip until the paws close around it.
@@ -687,11 +703,11 @@ async function mtgEatFood(animal, food, key, tok){
     await mtgRewardMotion(reduced ? 0 : 465, tok, t => arms.draw(arms.rest.map((p,i) => {
       const reach = i === 0 ? t * t : t;
       return {x:lerp(p.x, targets[i].x, reach), y:lerp(p.y, targets[i].y, reach) - Math.sin(reach * Math.PI) * 5};
-    }), t * reachLean));
+    }), t * reachLean, 0, 0, t * SQUAT));
     await mtgWait(reduced ? 100 : 145, tok);
   }
   food.classList.add("held");
-  draw(ground, reachLean, f.pickup);
+  draw(ground, reachLean, f.pickup, 0, SQUAT);
   mtgSound("sfx_pop", .45);
   await move(hold, 510, {pickingUp:true});
   await mtgWait(270, tok);

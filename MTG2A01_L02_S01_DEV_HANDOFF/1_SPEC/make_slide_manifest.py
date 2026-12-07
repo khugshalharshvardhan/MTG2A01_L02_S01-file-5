@@ -31,6 +31,11 @@ def ogg_seconds(path):
         data = open(path, "rb").read()
     except OSError:
         return None
+    if data[4:8] == b"ftyp":                                     # [R11-14] AAC .m4a: read the length with macOS afinfo
+        import subprocess, re
+        out = subprocess.run(["afinfo", path], capture_output=True, text=True).stdout
+        m = re.search(r"estimated duration: ([\d.]+)", out)
+        return round(float(m.group(1)), 2) if m else None
     if data[:4] == b"RIFF" and data[8:12] == b"WAVE":          # a few kit files are WAV data under an .ogg name
         import io, wave
         try:

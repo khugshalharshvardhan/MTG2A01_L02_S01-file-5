@@ -21,3 +21,6 @@ MTG2A01_L02_S01_DEV_HANDOFF/README.md
 *.xlsx
 .vscode/
 .git/
+
+# the user's raw VO drop folder: the page plays the converted copies in assets/Audio
+MTG2A01_L02_S01_DEV_HANDOFF/3_BUILD/assets/Audio/voiceovers/
